@@ -8,7 +8,7 @@ Last updated: **2026-12-01**.
 
 ## December 2026
 
-- **[2026-12-01]** ⚛️ **[OpenPhysics-Bench](https://github.com/OpenRSI-Foundation/openphysics-bench) is live!** We evaluated 19 models on 50 open physics problems. The top model beat the published result on **39 of 50**. [Explore the leaderboard and run logs](https://openrsi.foundation/openrsi-physics/#leaderboard).
+- **[2026-12-01]** ⚛️ **[OpenPhysics-Bench](https://openrsi.foundation/openrsi-physics/#home) is live!** We evaluated 19 models on 50 open physics problems. The top model beat the published result on **39 of 50**. [Explore the leaderboard and run logs](https://openrsi.foundation/openrsi-physics/#leaderboard).
 
 ## November 2026
 
