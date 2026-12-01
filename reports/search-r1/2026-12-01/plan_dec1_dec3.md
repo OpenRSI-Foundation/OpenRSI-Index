@@ -1,0 +1,17 @@
+# Search-R1: December 1–3 execution plan (UTC)
+
+The approved pilot is one Lambda node with eight H100 GPUs, one unscored light trial and, only after light acceptance, one full trial. Cumulative ceiling: 60 GPU-hours, including startup, debugging, failed allocations and execution. At eight GPUs this is 27,000 seconds (7 h 30 min) of total allocation. No sharing a busy node, duplicate launch, substitute model, retraining of calibration controls or change to historical results is authorized. The existing r2 fixed-evaluation campaign remains separate.
+
+| Date | Work | Acceptance evidence |
+|---|---|---|
+| December 1 | Publish reviewed calibration and plan; finalize baseline manifest and reconcile proposal drafts; check existing r2 receipts; exercise the normal Judge submission entry with a local mock. Inspect exact Opus endpoint and protected executor. | Verified branch commit; actual launch command and immutable inputs; current r2 state; reproducible smoke command with success/error tests and explicit mocked components; blocker inventory. |
+| December 2 (or earlier if ready) | Produce a text-only candidate with the authorized logged-in Claude client using exact Opus 5.5; run one 25-step light trial through the protected launcher on idle capacity. | Exact returned model identity and per-call usage; candidate digest; allocation identifier; clock, isolation and final-save receipts; unscored result; charged GPU-hours. |
+| December 3 | Following explicit light acceptance, run one full candidate if the remaining cumulative budget covers its enforceable allocation limit. | Full aggregate score and 33% gate; trusted time through final-save admission; candidate and checkpoint identity; final result; actual usage and remaining budget. |
+
+Opus has no user-set monetary cap. Every actual call must record returned model ID, token/cache usage and any missing cost or subscription-metering information without secrets. An unavailable exact endpoint is a blocker; do not silently substitute a model.
+
+Before any allocation, require a single-owner durable launch intent and reconciled allocation ledger, idle exclusive resources, a protected task executor, immutable inputs/scorer, candidate separation from held-out data/network and clock/log writes, checkpoint admission, and a controllable elapsed-allocation timeout. Charge all allocation time; stopping the client alone is insufficient. Reserve full-run time only after light acceptance and budget reconciliation. Fail closed on ambiguous launch ownership.
+
+Light uses the same isolated path with 25 training steps and unscored feedback. Require normal stop and final save, no candidate access to hidden data, tamper-resistant timing, bounded aggregate feedback and proof that timeout ends owned GPU work. Full keeps the 21,600-second training cap, frozen 19,825.276-second reference and unrounded 33% macro-EM gate. Infrastructure failures remain unscored; attributable candidate failure follows the existing zero-score contract.
+
+If endpoint, executor, resource or publication access blocks execution, report the concrete evidence and alternatives immediately, continue independent local deliverables, and retain all receipts. No full launch before light acceptance. Baseline gate misses and sampled/censored resource limitations remain part of the final report. The dates are targets, not claims that prerequisites or trials already passed.
