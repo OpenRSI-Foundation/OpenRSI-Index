@@ -2,9 +2,13 @@
 
 Milestones from OpenRSI Index and RSI Harness, newest first. Code updates use the date they merged in Los Angeles time; announcements use their published dates.
 
-Last updated: **2026-11-23**.
+Last updated: **2026-12-01**.
 
 [← Back to OpenRSI Index](README.md#-news)
+
+## December 2026
+
+- **[2026-12-01]** ⚛️ [Physics Commons](https://openrsi.foundation/openrsi-physics/#commons) is open! Explore unsolved physics problems, submit a solution, or contribute a problem of your own.
 
 ## November 2026
 
