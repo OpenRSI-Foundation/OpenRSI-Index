@@ -159,13 +159,18 @@ def test_external_collection_gitlink_changes_task_list(repo):
         "update-index",
         "--add",
         "--cacheinfo",
-        f"160000,{sha},rsi-tasks/sglang-omni",
+        f"160000,{sha},rsi-tasks/external-sub",
     )
-    git(repo, "commit", "-qm", "mount sglang-omni submodule")
+    git(repo, "commit", "-qm", "mount external submodule")
     head = git(repo, "rev-parse", "HEAD")
     audit, reason = scope.decide(repo, base, head)
     assert audit
-    assert "rsi-tasks/sglang-omni/cosyvoice3-dual-mode" in reason
+    assert f"rsi-tasks/external-sub@{sha}" in reason
+
+
+def test_standalone_external_collection_is_included_without_gitlink(repo):
+    r = scope.roots(repo, git(repo, "rev-parse", "HEAD"))
+    assert "rsi-tasks/sglang-omni/cosyvoice3-dual-mode" in r
 
 
 def test_cli_writes_the_decision_and_escapes_task_names(repo, tmp_path):
