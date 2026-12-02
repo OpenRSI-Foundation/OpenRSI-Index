@@ -16,6 +16,7 @@
 ## ✨ News
 
 - **[2026-12-01]** ⚛️ **[OpenPhysics-Bench](https://openrsi.foundation/openrsi-physics/#home) is live!** We evaluated 19 models on 50 open physics problems. The top model beat the published result on **39 of 50**. [Explore the leaderboard and run logs](https://openrsi.foundation/openrsi-physics/#leaderboard).
+- **[2026-12-01]** 🧩 **[Physics Commons](https://openrsi.foundation/openrsi-physics/#commons)** is open for contributions! Bring an unsolved physics problem, or pick one from the collection and submit your solution.
 - **[2026-11-21]** Calling all robot people! 🤖 **OpenRSI Robotics** is looking for contributors and research tasks. Help AI become a better robotics researcher!
 - **[2026-11-16] OpenPhysics Bench:** Exciting progress on **60+ open physics problems**—expert reviewers wanted!
 - **[2026-11-13]** At [SGLang Summit 2026](https://www.sglang.io/summit), we presented **Scaling RSI for AI Infra**. [[Slide]](https://docs.google.com/presentation/d/1ODcBjqT9sl0NRa7SdtV4rwULmMZI71xx/edit)
