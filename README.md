@@ -59,7 +59,7 @@ We are witnessing the dawn of a new era: AI is entering a recursive self-improve
 
 We are actively developing this project and welcome [contributions](https://github.com/OpenRSI-Foundation/OpenRSI-Index/blob/main/CONTRIBUTING.md) from the community. Tasks and execution logs are available in [rsi-tasks/](rsi-tasks/) and [OpenRSI-Index-Logs](https://huggingface.co/datasets/OpenRSI-Foundation/OpenRSI-Index-Logs), respectively. Open the [RSI Logs Viewer](https://index.openrsi.foundation/logs/) to explore results visually. See [Quick Start](assets/docs/quick-start.md) for instructions on running these tasks.
 
-The [SGLang-Omni task collection](https://github.com/OpenRSI-Foundation/OpenRSI-AI-Infra-Bench) (mounted at [`rsi-tasks/sglang-omni/`](rsi-tasks/sglang-omni/)) contains 12 native `rsi-harness` GPU serving optimization benchmarks across 8 open-weight TTS and ASR models, paired with official single-agent trajectories in [OpenRSI-Index-Logs/sglang-omni](https://huggingface.co/datasets/OpenRSI-Foundation/OpenRSI-Index-Logs/tree/main/sglang-omni).
+The standalone [OpenRSI AI-Infra-Bench](https://github.com/OpenRSI-Foundation/OpenRSI-AI-Infra-Bench) ([website](https://openrsi.foundation/OpenRSI-AI-Infra-Bench/)) hosts the SGLang-Omni GPU serving optimization benchmarks across open-weight TTS and ASR models, paired with official single-agent trajectories in [OpenRSI-Index-Logs/sglang-omni](https://huggingface.co/datasets/OpenRSI-Foundation/OpenRSI-Index-Logs/tree/main/sglang-omni).
 
 <details>
 <summary><strong>View tasks</strong></summary>
