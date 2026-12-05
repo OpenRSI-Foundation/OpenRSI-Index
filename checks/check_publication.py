@@ -221,8 +221,23 @@ def validate_external_collections(
     has_gitmodules = bool(
         git(repo, "ls-tree", "-z", ref, "--", ":(literal).gitmodules").strip(b"\0")
     )
+    virtual_tasks: set[str] = set()
+    for sub_path, spec in sorted(declared.items()):
+        if isinstance(spec, dict) and spec.get("standalone") is True:
+            tasks = spec.get("tasks")
+            if (
+                not isinstance(tasks, list)
+                or not tasks
+                or not all(isinstance(t, str) and t for t in tasks)
+            ):
+                raise CheckError(
+                    f"{sub_path}: external_task_collections entry requires non-empty tasks"
+                )
+            for slug in tasks:
+                safe_relative(slug)
+                virtual_tasks.add(f"{sub_path}/{slug}/task.toml")
     if not links and not has_gitmodules:
-        return {}, set()
+        return {}, virtual_tasks
     modules: dict[str, str] = {}
     if has_gitmodules:
         try:
@@ -235,7 +250,6 @@ def validate_external_collections(
             raise CheckError(
                 f".gitmodules: {sub_path} has no matching 160000 gitlink commit"
             )
-    virtual_tasks: set[str] = set()
     for sub_path, sha in sorted(links.items()):
         safe_relative(sub_path)
         if not re.fullmatch(r"[0-9a-f]{40}", sha):

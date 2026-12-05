@@ -47,13 +47,19 @@ def git(repo: Path, *args: str) -> str:
 def roots(repo: Path, ref: str) -> set[str]:
     files = set(publication.tracked_files(repo, ref, "rsi-tasks"))
     links = publication.gitlinks(repo, ref, "rsi-tasks")
+    policy = (
+        tomllib.loads(POLICY_FILE.read_text())
+        if POLICY_FILE.is_file()
+        else {}
+    )
+    declared = policy.get("external_task_collections", {})
+    if isinstance(declared, dict):
+        for sub_path, spec in declared.items():
+            if isinstance(spec, dict) and spec.get("standalone") is True:
+                tasks = spec.get("tasks")
+                if isinstance(tasks, list) and tasks:
+                    files.update(f"{sub_path}/{slug}/task.toml" for slug in tasks)
     if links:
-        policy = (
-            tomllib.loads(POLICY_FILE.read_text())
-            if POLICY_FILE.is_file()
-            else {}
-        )
-        declared = policy.get("external_task_collections", {})
         for sub_path, sha in links.items():
             spec = declared.get(sub_path) if isinstance(declared, dict) else None
             tasks = spec.get("tasks") if isinstance(spec, dict) else None

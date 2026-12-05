@@ -7,10 +7,12 @@
 [task_snapshots]
 "SGNOMI/sglang-omni-tts-runtime" = "c31e48c5293d0854bb09a2afa64b4e707842625b"
 
-# Public task collections hosted in dedicated OpenRSI-Foundation repositories
-# and mounted under rsi-tasks/ as Git submodules (160000 gitlinks).
+# Public task collections hosted in dedicated OpenRSI-Foundation repositories.
+# Collections with standalone = true are hosted independently without requiring
+# a Git submodule mount under rsi-tasks/, while their Logs dataset paths remain audited.
 [external_task_collections."rsi-tasks/sglang-omni"]
 url = "https://github.com/OpenRSI-Foundation/OpenRSI-AI-Infra-Bench.git"
+standalone = true
 task_subdir = "tasks"
 tasks = [
   "cosyvoice3-dual-mode",

@@ -3120,6 +3120,32 @@ class ExternalCollectionSubmoduleTests(unittest.TestCase):
         ):
             pub.check(self.index, self.base, "HEAD", HERE / "publication-policy.toml")
 
+    def test_standalone_external_collection_resolves_logs_without_submodule(self):
+        # Even without a submodule gitlink or .gitmodules in the Index repo,
+        # standalone = true collections resolve their Logs repository paths.
+        self.write(self.logs, "sglang-omni/README.md", "# SGLang-Omni logs\n")
+        self.write(
+            self.logs, "sglang-omni/cosyvoice3-dual-mode/README.md", "# CosyVoice3\n"
+        )
+        self.write(
+            self.logs,
+            "sglang-omni/cosyvoice3-dual-mode/codex/evolve_state.json",
+            '{"best_score": 1.17, "best_round": "agent-1", "submissions": [{"round": "agent-1", "score": 1.17}]}\n',
+        )
+        self.commit(self.logs)
+        logs_out = io.StringIO()
+        with contextlib.redirect_stdout(logs_out):
+            pub.check(
+                self.logs,
+                self.logs_base,
+                "HEAD",
+                HERE / "publication-policy.toml",
+                mount="rsi-logs",
+                task_repo=self.index,
+                task_ref=self.base,
+            )
+        self.assertIn("PASS 3 published files", logs_out.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
