@@ -92,6 +92,8 @@ The standalone [OpenRSI AI-Infra-Bench](https://github.com/OpenRSI-Foundation/Op
 
 </details>
 
+Community submission for review: [Estimating SEED-Bench category scores with 200 questions](rsi-tasks/seed-bench-profile-200.md).
+
 ### How an evaluation works: RSI-Harness
 
 [RSI-Harness](RSI-Harness/) powers OpenRSI Index for ultra-long-horizon RSI runs, natively supporting [Harbor-format tasks](rsi-tasks) from single-node local Docker to multi-node clusters. See its [README](RSI-Harness/README.md) to run a task.
