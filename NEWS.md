@@ -8,7 +8,7 @@ Last updated: **2026-12-06**.
 
 ## December 2026
 
-- **[2026-12-02]** 🚀 Can AI make AI faster? **[OpenRSI AI-Infra-Bench](https://openrsi.foundation/OpenRSI-AI-Infra-Bench/)** put six coding agents to work on eight real SGLang-Omni serving tasks. Gemini 4 Carbon took the lead with a **2.27× geometric mean speedup**. The best part? **14 optimization PRs** from the broader project have already landed upstream. [Follow all 48 runs →](https://index.openrsi.foundation/logs/ai-infra-bench/)
+- **[2026-12-06]** 🚀 Can AI make AI faster? **[OpenRSI AI-Infra-Bench](https://openrsi.foundation/OpenRSI-AI-Infra-Bench/)** put six coding agents to work on eight real SGLang-Omni serving tasks. Gemini 4 Carbon took the lead with a **2.27× geometric mean speedup**. The best part? **14 optimization PRs** from the broader project have already landed upstream. [Follow all 48 runs →](https://index.openrsi.foundation/logs/ai-infra-bench/)
 - **[2026-12-01]** ⚛️ **[OpenPhysics-Bench](https://openrsi.foundation/openrsi-physics/#home) is live!** We evaluated 19 models on 50 open physics problems. The top model beat the published result on **39 of 50**. [Explore the leaderboard and run logs](https://openrsi.foundation/openrsi-physics/#leaderboard).
 - **[2026-12-01]** 🧩 **[Physics Commons](https://openrsi.foundation/openrsi-physics/#commons)** is open for contributions! Bring an unsolved physics problem, or pick one from the collection and submit your solution.
 
