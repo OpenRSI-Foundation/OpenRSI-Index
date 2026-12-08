@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "normal_stop": {
+    "iterations": 100
+  },
+  "training": {
+    "max_tokens_per_gpu": 12288,
+    "use_distributed_post": true,
+    "no_offload_train": true
+  }
+}

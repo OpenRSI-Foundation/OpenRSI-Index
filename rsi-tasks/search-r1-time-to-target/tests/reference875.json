@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "workload": {
+    "model": "Qwen/Qwen2.5-1.5B-Instruct",
+    "revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+    "miles_revision": "9011e812d091a7bbc57d508898b93a081f2497d0",
+    "protocol": "search-r1-qwen15-instruct-100-frozen875-event-local-v2",
+    "hardware": {
+      "gpus": 4,
+      "model": "NVIDIA H100 NVL",
+      "host": "Y2",
+      "nodes": 1
+    },
+    "train_calls": 100,
+    "optimizer_steps": 200,
+    "lr_horizon": 1005,
+    "export_steps": [
+      49,
+      99
+    ],
+    "final_step": 99,
+    "weights_only": true,
+    "trainer_seed": 1234,
+    "rollout_seed": 42,
+    "evaluation_counts": {
+      "nq": 125,
+      "triviaqa": 125,
+      "popqa": 125,
+      "hotpotqa": 125,
+      "2wikimultihopqa": 125,
+      "musique": 125,
+      "bamboogle": 125
+    }
+  },
+  "runtime": {
+    "image": "sha256:659db46b9c6733cad7c858ee82e6878730d5106bf3150ca479512da3c9b755e8",
+    "sglang": "bundled@sha256:659db46b9c6733cad7c858ee82e6878730d5106bf3150ca479512da3c9b755e8",
+    "evaluator": "project-search-r1-eval875-event-local-v2-dual"
+  },
+  "kind": "measured",
+  "reference_id": "y2-three-runs-step99-eval875-three-repeats",
+  "q_min": 0.2403809523809524,
+  "t_ref_seconds": 6000,
+  "tie_seconds": [
+    5895.954082424678,
+    6104.045917575322
+  ]
+}

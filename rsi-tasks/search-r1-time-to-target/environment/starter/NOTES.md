@@ -1,0 +1,1 @@
+Official Qwen2.5-1.5B-Instruct@989aa7980e4cf806f80c7fef2b1adb7bc71aa306. Fresh100calls/200optimizer steps;1005LR horizon; HF-only step49/99. Scoring reference time is fixed at 100 minutes on four Y2 GPUs; the final checkpoint is evaluated on the fixed 875 questions.

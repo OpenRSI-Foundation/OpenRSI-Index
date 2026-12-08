@@ -1,0 +1,24 @@
+schema_version = "1.4"
+[task]
+name = "rsi/search-r1-time-to-target"
+version = "0.4.0"
+description = "Optimize four-GPU Qwen2.5-1.5B-Instruct Search-R1 training time over 100 calls at fixed eval875 quality."
+[metadata.rsi_harness.verifier]
+gpus = 4
+visibility = "hidden"
+model_access = false
+clean_image = true
+[environment]
+os = "linux"
+workdir = "/workspace"
+gpus = 4
+cpus = 56
+memory_mb = 196608
+network_mode = "no-network"
+[agent]
+timeout_sec = 86400
+network_mode = "public"
+[verifier]
+timeout_sec = 27000
+network_mode = "no-network"
+environment_mode = "shared"

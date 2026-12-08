@@ -1,0 +1,27 @@
+{
+  "selected_uuids": [
+    "GPU-ae50428a-74fa-3073-fa8d-15ff6added46",
+    "GPU-ce9d1c65-ab17-00ff-8320-5535209b7afb",
+    "GPU-037068a2-1f30-6d9e-4ce5-0b64c2d8ed26",
+    "GPU-d206fe0c-34c7-d5eb-39ed-708a3db60b00"
+  ],
+  "podman_argv": [
+    "podman",
+    "--root",
+    "/mnt/data/nsl/fqjiang/search-r1-y2/runtime_preparation/frozen_v1/storage",
+    "--runroot",
+    "/run/user/1001/sr1-frz-v1",
+    "--hooks-dir",
+    "/mnt/data/nsl/fqjiang/search-r1-y2/runtime_preparation/frozen_v1/cpu_probe_v2_empty_hooks"
+  ],
+  "image_id": "sha256:659db46b9c6733cad7c858ee82e6878730d5106bf3150ca479512da3c9b755e8",
+  "training_python": "/opt/sglang/bin/python3",
+  "training_ld_library_path": "/usr/local/cuda-13.0/compat:/usr/local/nvidia/lib:/usr/local/nvidia/lib64:/usr/local/cuda/lib64:/usr/local/nvidia/lib:/usr/local/nvidia/lib64",
+  "retriever_ld_library_path": "/data/team-openrsi/fqjiang-searchr1/envs/retriever/lib/python3.10/site-packages/nvidia/nvjitlink/lib:/usr/local/nvidia/lib:/usr/local/nvidia/lib64:/usr/local/cuda/lib64",
+  "mounts": [
+    {
+      "host": "/mnt/data/nsl/fqjiang/search-r1-y2/runs/y2_dual_rl_debug_20261205/qwen_assets_v1/hf",
+      "container": "/instruct_hf"
+    }
+  ]
+}
