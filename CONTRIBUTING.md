@@ -12,6 +12,22 @@
 
 *Times are estimated elapsed durations, including agent work.*
 
+## Task review and acceptance
+
+This repository primarily collects AI for AI (AI4AI) tasks for **OpenRSI-Index**, our flagship paper spanning AI4AI, physics, robotics, and other fields. **We will include every task formally accepted through this repository in OpenRSI-Index and invite its contributors to co-author the paper.**
+
+We review tasks in batches. Here is how a submission progresses through review.
+
+1. **Proposal approval.** When the Discussion bot posts `ACCEPTED`, the proposal assumptions are resolved and task generation can proceed.
+2. **Scientific review.** Uploading the completed experiment trajectory makes your task ready for review. We assess scientific significance, soundness, novelty, experimental rigor, and reproducibility. We independently reproduce submitted tasks.
+3. **Final acceptance.** The OpenRSI-Index team confirms which tasks will appear in the paper and invites their contributors to co-author it.
+
+We will consider tasks submitted after a selection window closes in subsequent review batches. We will announce publication timelines and contribution deadlines in this repository.
+
+For questions about a domain-specific project or its publication plans, please contact the project's Domain Lead directly.
+
+## How to submit a task
+
 ### 1. Create a proposal
 
 Clone this repository:
@@ -122,7 +138,7 @@ for Slurm/LSF, including single-node allocations:
    repository.
 
 > [!CAUTION]
-> We review every task for scientific soundness, rigor, and novelty, and independently reproduce submitted tasks. Proposal approval and trajectory submission do not guarantee inclusion. A task with an unreasonable, unsupported, or irreproducible design may still be rejected after trajectory submission and excluded from OpenRSI-Index.
+> Proposal approval and trajectory submission do not guarantee final acceptance. See [Task review and acceptance](#task-review-and-acceptance) for the criteria.
 
 ### 5. Share feedback
 
