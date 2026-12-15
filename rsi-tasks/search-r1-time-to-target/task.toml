@@ -1,7 +1,7 @@
 schema_version = "1.4"
 [task]
 name = "rsi/search-r1-time-to-target"
-version = "0.5.0"
+version = "0.5.1"
 description = "Optimize four-GPU Qwen2.5-1.5B-Instruct Search-R1 training time over 100 calls at fixed eval875 quality."
 [metadata.rsi_harness.verifier]
 gpus = 4

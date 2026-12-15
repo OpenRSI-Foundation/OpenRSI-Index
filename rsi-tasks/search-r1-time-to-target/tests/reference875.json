@@ -31,15 +31,15 @@
     }
   },
   "runtime": {
+    "gpu_model": "NVIDIA H100 NVL",
+    "corpus_format": "jsonl",
     "image": "sha256:659db46b9c6733cad7c858ee82e6878730d5106bf3150ca479512da3c9b755e8",
     "sglang": "bundled@sha256:659db46b9c6733cad7c858ee82e6878730d5106bf3150ca479512da3c9b755e8",
-    "evaluator": "project-search-r1-eval875-event-local-v2-dual",
-    "gpu_model": "NVIDIA H100 NVL",
-    "corpus_format": "jsonl"
+    "evaluator": "project-search-r1-eval875-event-local-v2-dual"
   },
   "kind": "measured",
-  "reference_id": "y2-three-runs-step99-eval875-three-repeats",
-  "q_min": 0.2403809523809524,
+  "reference_id": "y2-three-runs-step99-eval875-three-repeats-qmin235",
+  "q_min": 0.235,
   "t_ref_seconds": 6000,
   "tie_seconds": [
     5895.954082424678,

@@ -199,6 +199,27 @@ def test_retriever_profile():
             retriever_config(bad)
 
 
+@pytest.mark.parametrize("correct,passed", [(205, False), (206, True)])
+def test_single_evaluation_quality_boundary(tmp_path, correct, passed):
+    reference = (
+        CODE / "reference875.json" if PACKAGED else HERE.parent / "qwen100_judge_20261208/reference875.json"
+    )
+    ref = json.loads(reference.read_text())
+    assert ref["q_min"] == 0.235
+    counts = workload("full")["evaluation_counts"]
+    assert list(counts.values()) == [125] * 7
+    per_source = {k: (correct // 7 + (i < correct % 7)) / n for i, (k, n) in enumerate(counts.items())}
+    backend = MagicMock(mocked=True)
+    backend.train.return_value = adapter.Training("completed", 6000.0, "step_99", 99, True, True)
+    backend.evaluate.return_value = adapter.Evaluation(counts, per_source)
+    submission = tmp_path / "submission"
+    bundle(submission)
+    result = adapter.judge(submission, "full", backend, calibration=ref, calibration_status="VALID")
+    assert result["quality_gate"] is passed
+    assert result["score"] == (1.0 if passed else 0.0)
+    assert result["status"] == ("full_completed" if passed else "quality_gate_miss")
+
+
 def test_calibration_binding(tmp_path):
     reference = (
         CODE / "reference875.json" if PACKAGED else HERE.parent / "qwen100_judge_20261208/reference875.json"
