@@ -119,6 +119,15 @@ async def generate(input: GenerateFnInput) -> GenerateFnOutput:
 
         token_logprobs = meta["output_token_logprobs"]
         cur_ids = [t[1] for t in token_logprobs]
+        if getattr(args, "fully_async", False) and cur_ids:
+            from miles.utils.types import WeightVersionsPerCall
+            version = WeightVersionsPerCall.from_meta_info(
+                meta, output_end=len(prompt_ids) + len(response_ids) + len(cur_ids))
+            version.validate(num_tokens=len(prompt_ids) + len(response_ids) + len(cur_ids))
+            if (not version.spans or any(not str(span.version).isdigit() for span in version.spans)
+                    or sum(span.abs_end - span.abs_start for span in version.spans) != len(cur_ids)):
+                raise ValueError("async rollout requires numeric engine versions for every generated token")
+            sample.weight_versions.append(version)
         cur_text = output["text"]
         response += cur_text
         response_ids += cur_ids

@@ -1,4 +1,4 @@
-"""Validate the dedicated Y2 launcher environment before running the normal Judge."""
+"""Validate the four-GPU launcher environment before running the normal Judge."""
 import json
 import os
 from pathlib import Path
@@ -13,6 +13,8 @@ def main():
     uuids = json.loads((platform/"uuids.json").read_text())
     actual = [str(torch.cuda.get_device_properties(i).uuid).lower().removeprefix("gpu-")
               for i in range(torch.cuda.device_count())]
+    if any(torch.cuda.get_device_name(i) != cfg["runtime"]["gpu_model"] for i in range(4)):
+        raise RuntimeError("GPU model differs from installed profile")
     if actual != [v.lower().removeprefix("gpu-") for v in uuids] or len(actual) != 4:
         raise RuntimeError("CUDA assignment differs from the four GPUs locked by the launcher")
     if {n for _,n in socket.if_nameindex()} != {"lo"}:
@@ -32,7 +34,7 @@ def main():
     subprocess.run(["/usr/local/bin/rsi-isolate","run","--timeout","30",
                     "--env","LD_LIBRARY_PATH","--env","CUDA_VISIBLE_DEVICES","--","/usr/bin/python3",
                     "-I","-c",cuda_probe],check=True)
-    shutil.copytree("/root/Megatron-LM","/judge-sources/Megatron-LM",ignore=shutil.ignore_patterns(".git","__pycache__"))
+    shutil.copytree(cfg["megatron_source"],"/judge-sources/Megatron-LM",ignore=shutil.ignore_patterns(".git","__pycache__"))
     cfg.update(physical_isolation_verified=True, private_network_verified=True,
                input_identity_verified=True, owned_allocation_verified=True)
     with (platform/"platform.json").open("x") as f:

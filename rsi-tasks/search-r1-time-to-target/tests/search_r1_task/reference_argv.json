@@ -46,7 +46,7 @@
   "--save-hf",
   "/output/attempt/hf/step_{rollout_id}",
   "--prompt-data",
-  "/data/team-openrsi/fqjiang-searchr1/data/train_filtered.parquet",
+  "/judge-assets/data/train_filtered.parquet",
   "--input-key",
   "prompt",
   "--label-key",

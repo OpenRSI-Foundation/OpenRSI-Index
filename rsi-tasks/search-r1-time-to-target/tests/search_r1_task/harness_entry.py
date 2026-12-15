@@ -24,7 +24,7 @@ def execute(platform_file,submission,output,*,allow_cpu_fixture=False):
      base_model=Path(config['base_model']),initial_source_receipt=source,runtime=config['runtime'],authority_sha256=config.get('authority_sha256'),fixture=fixture,
      physical_isolation_verified=config.get('physical_isolation_verified',False),private_network_verified=config.get('private_network_verified',False),
      input_identity_verified=config.get('input_identity_verified',False),owned_allocation_verified=config.get('owned_allocation_verified',False),
-     allocation_deadline_monotonic=config.get('allocation_deadline_monotonic'),evaluation_seconds=config.get('evaluation_seconds',900))
+     allocation_deadline_monotonic=config.get('allocation_deadline_monotonic'),evaluation_seconds=config.get('evaluation_seconds',5400))
   reference,status=load_reference(protected_path('calibration') if config.get('calibration') else None,platform.runtime,allow_synthetic=fixture)
   backend=ProcessBackend(platform)
   result=judge(submission,config['mode'],backend,calibration=reference,calibration_status=status)
@@ -35,6 +35,12 @@ def execute(platform_file,submission,output,*,allow_cpu_fixture=False):
  write_result(result,output)
  return result
 
+def publish(result, output):
+ shutil.copyfile(output/'reward.json',output.parent/'reward.json')
+ if result["scored"]:
+  (output.parent/"reward.txt").write_text(str(result["score"])+"\n")
+
+
 def main():
  p=argparse.ArgumentParser()
  # These flags are supplied by immutable tests/test.sh, never candidate.json.
@@ -44,6 +50,6 @@ def main():
  p.add_argument('--cpu-fixture',action='store_true')
  a=p.parse_args()
  result=execute(a.operator_root/'platform.json',a.submission,a.output,allow_cpu_fixture=a.cpu_fixture)
- shutil.copyfile(a.output/'reward.json',a.output.parent/'reward.json')
+ publish(result,a.output)
  print(json.dumps(result,sort_keys=True))
 if __name__=='__main__':main()

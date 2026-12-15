@@ -1,33 +1,32 @@
 import asyncio
-import logging
 import os
-import json
 from pathlib import Path
 from training_observation import emit, put, run, export_steps
 
 from sglang.srt.constants import GPU_MEMORY_TYPE_CUDA_GRAPH, GPU_MEMORY_TYPE_KV_CACHE, GPU_MEMORY_TYPE_WEIGHTS
 
 from miles.ray.placement_group import create_components, create_trainer_handles, maybe_start_api_server, update_weights
-from miles.ray.rollout.eval_dispatch import EvalDispatcher
 from miles.ray.specs.train import compute_trainer_configs
 from miles.utils import checkpoint_decay
 from miles.utils.async_utils import Disposer, with_disposer
 from miles.utils.data import remove_rollout_data_refs, remove_train_output_refs
 from miles.utils.ft_utils.mini_ft_controller import maybe_start_mini_ft_controller
 from miles.utils.lora.utils import lora_rollout_enabled
-from miles.utils.misc import should_run_periodic_action
 from miles.utils.orchestration_utils import (
     OrchestratorStartupInfo,
     init_orchestration_script,
     parse_orchestrator_startup_info,
 )
 
-logger = logging.getLogger(__name__)
-
 
 async def train(startup_info: OrchestratorStartupInfo, *, disposer: Disposer):
     args = startup_info.args
-    assert not args.fully_async, "--fully-async requires the async driver: run train_async.py"
+    assert args.eval_interval is None
+    if args.fully_async:
+        from miles.utils.arguments import validate_async_off_policy_correction
+        validate_async_off_policy_correction(args)
+        assert args.update_weights_interval == 1 and args.eval_interval is None
+        assert args.colocate or not (args.offload_train or args.offload_rollout)
     capability = init_orchestration_script(startup_info, disposer=disposer)
     trainer_handles = create_trainer_handles(
         args, trainer_configs=compute_trainer_configs(args), capability=capability
@@ -43,6 +42,10 @@ async def train(startup_info: OrchestratorStartupInfo, *, disposer: Disposer):
     components, actor_model, critic_model = await create_components(
         args, capability=capability, trainer_handles=trainer_handles, disposer=disposer
     )
+    # Miles fills start_rollout_id while constructing the trainer.
+    assert args.start_rollout_id == 0
+    stop = args.debug_exit_after_rollout
+    assert 0 < stop <= args.num_rollout
     emit('trainer_ready')
     inference_controller, rollout_executor, num_rollout_per_epoch = components
 
@@ -72,14 +75,6 @@ async def train(startup_info: OrchestratorStartupInfo, *, disposer: Disposer):
     if args.offload_rollout:
         await inference_controller.onload_kv()
 
-    eval_dispatcher = EvalDispatcher(args, actor_model, rollout_executor)
-    disposer.add(eval_dispatcher.drain)
-
-    # special case for eval-only
-    if args.num_rollout == 0 and args.eval_interval is not None:
-        await inference_controller.prepare_eval()
-        await eval_dispatcher.dispatch(0, hf_dir=args.hf_checkpoint)
-
     async def offload_train():
         if args.use_critic:
             return
@@ -104,21 +99,22 @@ async def train(startup_info: OrchestratorStartupInfo, *, disposer: Disposer):
         admit_export(path, os.environ["HF"], rollout_id, os.environ["RUN"])
         emit(f'export_{rollout_id}_accepted', rollout_id=rollout_id)
 
-    if args.num_rollout > args.start_rollout_id and args.eval_interval is not None and not args.skip_eval_before_train:
-        await inference_controller.prepare_eval()
-        if args.start_rollout_id == 0:
-            await eval_dispatcher.dispatch(0, hf_dir=args.hf_checkpoint)
-        else:
-            await eval_dispatcher.dispatch(args.start_rollout_id - 1)
-
     # train loop.
     # note that for async training, one can change the position of the sync operation(ray.get).
-    for rollout_id in range(args.start_rollout_id, args.num_rollout):
+    for rollout_id in range(args.start_rollout_id, stop):
         await inference_controller.prepare_rollout(rollout_id)
         rollout_data_pack = await rollout_executor.get(rollout_id)
         emit(f'rollout_{rollout_id}_returned')
 
-        if args.offload_rollout:
+        # Miles FullyAsyncRolloutFn owns the persistent producer. get() drains
+        # one batch. Colocated engines must release the device during training.
+        if args.fully_async and args.colocate:
+            await inference_controller.pause_generation(mode=args.pause_generation_mode)
+            await inference_controller.flush_cache()
+            if args.offload_rollout:
+                await inference_controller.offload_kv()
+                await inference_controller.offload_weights()
+        elif args.offload_rollout:
             if args.colocate_memory_peak_device == "gpu":
                 await inference_controller.offload_kv()
                 await actor_model.onload()
@@ -165,38 +161,37 @@ async def train(startup_info: OrchestratorStartupInfo, *, disposer: Disposer):
             if external_save:
                 os.remove(args.save_trigger_sentinel)
 
-        # One predicate for both blocks: the handoff below exists to feed this eval on the last rollout.
-        eval_due = should_run_periodic_action(rollout_id, args.eval_interval, num_rollout_per_epoch, args.num_rollout)
-        if rollout_id + 1 < args.num_rollout or eval_due:
-            if args.colocate_memory_peak_device == "gpu":
-                await actor_model.clear_memory()
-                if lora_rollout_enabled(args):
-                    await actor_model.offload_grad_buffer()
-                await inference_controller.onload_weights()
-                await offload_train()
-            else:
+        # The Judge evaluates the accepted checkpoint in a separate process.
+        # Do not sync, resume generation or request a batch after the final save.
+        if rollout_id + 1 == stop:
+            break
+        if args.fully_async:
+            if args.colocate:
                 await offload_train()
                 if args.offload_rollout:
                     await inference_controller.onload_weights()
             await update_weights(args, actor_model, rollout_executor, inference_controller, rollout_id=rollout_id)
             emit(f'sync_{rollout_id + 1}_returned')
+            if args.colocate:
+                if args.offload_rollout:
+                    await inference_controller.onload_kv()
+                await inference_controller.continue_generation()
+            continue
+
+        if args.colocate_memory_peak_device == "gpu":
+            await actor_model.clear_memory()
+            if lora_rollout_enabled(args):
+                await actor_model.offload_grad_buffer()
+            await inference_controller.onload_weights()
+            await offload_train()
+        else:
+            await offload_train()
             if args.offload_rollout:
-                await inference_controller.onload_kv()
-
-        if eval_due:
-            await inference_controller.prepare_eval()
-            await eval_dispatcher.dispatch(rollout_id, force=rollout_id == args.num_rollout - 1)
-
-        if (
-            args.debug_exit_after_rollout is not None
-            and (rollout_id - args.start_rollout_id + 1) >= args.debug_exit_after_rollout
-        ):
-            logger.info(
-                "debug_exit_after_rollout=%d reached at rollout_id=%d, exiting",
-                args.debug_exit_after_rollout,
-                rollout_id,
-            )
-            break
+                await inference_controller.onload_weights()
+        await update_weights(args, actor_model, rollout_executor, inference_controller, rollout_id=rollout_id)
+        emit(f'sync_{rollout_id + 1}_returned')
+        if args.offload_rollout:
+            await inference_controller.onload_kv()
 
 
 if __name__ == "__main__":

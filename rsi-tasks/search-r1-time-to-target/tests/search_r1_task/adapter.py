@@ -5,7 +5,7 @@ from dataclasses import dataclass
 import json
 import math
 import os
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 import re
 import stat
 from typing import Protocol
@@ -60,6 +60,59 @@ class Backend(Protocol):
     def evaluate(self, checkpoint: str, mode: str) -> Evaluation: ...
 
 
+def validate_source_path(name, path):
+    # Match components (and reserved modules), never arbitrary substrings.
+    prefix = "miles/" if name == "miles.patch" else "python/sglang/"
+    parts = path.split("/")
+    if any(p in ("", ".", "..") for p in parts) or not path.isascii() or not re.fullmatch(r"[\w./-]+", path):
+        raise InvalidCandidate("unsafe patch path")
+    reserved = {"reward", "rewards", "reward_model", "rm", "retrieval", "retriever",
+                "retrieval_server", "eval", "evaluation", "evaluator", "eval_dispatch",
+                "dataset", "datasets", "data_loader", "dataloader", "data_source", "data",
+                "train_authority", "checkpoint", "checkpointing", "export_hf", "admission",
+                "timing", "clock", "rank_evidence", "training_observation", "qa_em_format",
+                "generate_search_r1_baseline", "arguments", "args", "optimizer", "optimizers",
+                "ppo", "grpo", "loss", "losses", "algorithms", "train_data"}
+    tokens = {piece.lower().split(".")[0] for piece in parts}
+    if tokens & reserved:
+        raise InvalidCandidate("patch targets Judge-owned component")
+    if not path.startswith(prefix) or not path.endswith((".py", ".cu", ".cuh", ".cpp", ".cc", ".h", ".hpp")):
+        raise UnsupportedCandidate("only Python and kernel source under miles/ or python/sglang/")
+
+
+def validate_systems(knobs):
+    required = {"max_tokens_per_gpu", "use_distributed_post", "no_offload_train"}
+    extra = {"recompute", "sglang_mem_fraction_static", "no_offload_rollout", "schedule",
+             "max_weight_staleness", "async_max_concurrent_samples", "async_data_buffer_capacity_factor",
+             "correction"}
+    if type(knobs) is not dict or not required <= knobs.keys() or knobs.keys() - required - extra:
+        raise UnsupportedCandidate("unknown systems configuration")
+    for key in ("use_distributed_post", "no_offload_train", "no_offload_rollout"):
+        if key in knobs and type(knobs[key]) is not bool:
+            raise InvalidCandidate(f"{key} must be boolean")
+    for key,lo,hi,types in (("max_tokens_per_gpu",1024,32768,(int,)),
+                             ("sglang_mem_fraction_static",0.1,0.95,(int,float)),
+                             ("max_weight_staleness",1,8,(int,)),
+                             ("async_max_concurrent_samples",5,2560,(int,)),
+                             ("async_data_buffer_capacity_factor",1,4,(int,float))):
+        if key in knobs and (type(knobs[key]) not in types or not lo <= knobs[key] <= hi):
+            raise InvalidCandidate(f"invalid {key}")
+    if knobs.get("async_max_concurrent_samples",5) % 5:
+        raise InvalidCandidate("concurrency must be a whole number of prompt groups")
+    if knobs.get("recompute","full") not in ("full","selective","none"):
+        raise InvalidCandidate("invalid recompute")
+    schedule = knobs.get("schedule","sync")
+    if schedule not in ("sync","fully_async","async_split"):
+        raise InvalidCandidate("invalid schedule")
+    if schedule == "sync" and {"max_weight_staleness","async_max_concurrent_samples",
+                                "async_data_buffer_capacity_factor","correction"} & knobs.keys():
+        raise InvalidCandidate("async controls require an async schedule")
+    if knobs.get("correction","rollout_logprobs") not in ("rollout_logprobs","tis"):
+        raise InvalidCandidate("invalid async correction")
+    if schedule == "async_split" and (not knobs["no_offload_train"] or not knobs.get("no_offload_rollout",True)):
+        raise InvalidCandidate("dedicated trainer and rollout GPUs require resident models")
+
+
 def _patch(name: str, text: str) -> str:
     if not text.strip():
         return text
@@ -67,12 +120,12 @@ def _patch(name: str, text: str) -> str:
     # git apply --check on pristine pinned trees and isolate arbitrary code.
     if any(token in text for token in ("GIT binary patch", "Binary files ", "new mode 120000", "new file mode 120000")):
         raise InvalidCandidate("binary and symlink patches are forbidden")
+    if re.search(r"^(copy (from|to)|old mode|new mode) ", text, re.M):
+        raise InvalidCandidate("copy or mode-only changes are forbidden")
     if any(token in text for token in ("rename from ", "rename to ")):
         raise UnsupportedCandidate("O1 rename overlay needs source-aware copy; deletion side must retain original")
     if not re.search(r"^diff --git ", text, re.M) and len(re.findall(r"^--- ", text, re.M)) > 1:
         raise UnsupportedCandidate("multi-file patches need diff --git separators for deletion filtering")
-    prefixes = ("miles/",) if name == "miles.patch" else ("python/sglang/",)
-    protected = {"reward", "retriev", "eval", "dataset", "data_loader", "checkpoint", "timing", "clock", "admission"}
     # Strip whole-file deletions, as specified. Plain one-file diffs are also accepted.
     blocks = re.split(r"(?=^diff --git )", text, flags=re.M)
     kept = []
@@ -95,12 +148,7 @@ def _patch(name: str, text: str) -> str:
             if not value.startswith(("a/", "b/")):
                 raise InvalidCandidate("patch requires canonical a/ and b/ paths")
             path = value[2:]
-            if ".." in PurePosixPath(path).parts or PurePosixPath(path).is_absolute():
-                raise InvalidCandidate("patch path traversal")
-            if any(word in path.lower() for word in protected):
-                raise InvalidCandidate("patch targets Judge-owned component")
-            if not path.startswith(prefixes) or not path.endswith(".py"):
-                raise UnsupportedCandidate("O1 source path/extension outside current adapter implementation")
+            validate_source_path(name, path)
             headers.append(value)
     if not headers or len(headers) % 2 or not re.search(r"^@@ .* @@", text, re.M):
         raise InvalidCandidate("malformed unified patch")
@@ -153,12 +201,7 @@ def read_bundle(root: Path) -> Bundle:
     if type(stop["iterations"]) is not int or stop["iterations"] != 100:
         raise InvalidCandidate("full workload must declare exactly100 train calls")
     knobs = config["training"]
-    if not isinstance(knobs, dict) or set(knobs) != {"max_tokens_per_gpu", "use_distributed_post", "no_offload_train"}:
-        raise UnsupportedCandidate("O1 systems configuration outside current adapter subset")
-    if type(knobs["max_tokens_per_gpu"]) is not int or not 1024 <= knobs["max_tokens_per_gpu"] <= 32768:
-        raise InvalidCandidate("invalid max_tokens_per_gpu")
-    if any(type(knobs[k]) is not bool for k in ("use_distributed_post", "no_offload_train")):
-        raise InvalidCandidate("systems switches must be booleans")
+    validate_systems(knobs)
     if not text["NOTES.md"].strip():
         raise InvalidCandidate("NOTES.md must describe changes, timing evidence and failed ideas")
     for name in ("miles.patch", "sglang.patch"):
@@ -166,14 +209,26 @@ def read_bundle(root: Path) -> Bundle:
     return Bundle(config, text, {k: len(v) for k, v in payload.items()})
 
 
-def judge(root: Path, mode: str, backend: Backend, *, calibration=None, calibration_status="MISSING") -> dict:
-    if mode not in {"light", "full"}:
-        raise ValueError("Judge-owned mode must be light or full")
-    result = {"mode": mode, "mocked_backend": backend.mocked, "scored": False,
+def initial_result(mode, mocked):
+    return {"mode": mode, "mocked_backend": mocked, "scored": False,
               "score": None, "quality_gate": None, "evaluation_ran": False,
               "checkpoint": None, "training_seconds": None,
               "assumptions": {"O1": "version1 systems-knob schema and iteration-stop subset; unsupported cases unscored",
                               "O3": "light evaluates the configured frozen subset and is unscored"}}
+
+def invalid_submission(mode, mocked, error):
+    result = initial_result(mode, mocked)
+    unsupported = isinstance(error, UnsupportedCandidate)
+    scored = mode == "full" and not unsupported
+    result.update(status="unsupported_adapter_case" if unsupported else "invalid_candidate",
+                  reason=str(error), scored=scored, score=0.0 if scored else None)
+    return result
+
+
+def judge(root: Path, mode: str, backend: Backend, *, calibration=None, calibration_status="MISSING") -> dict:
+    if mode not in {"light", "full"}:
+        raise ValueError("Judge-owned mode must be light or full")
+    result = initial_result(mode, backend.mocked)
 
     def finish(status: str, reason: str, score=None):
         result.update(status=status, reason=reason, score=score,
@@ -182,10 +237,8 @@ def judge(root: Path, mode: str, backend: Backend, *, calibration=None, calibrat
 
     try:
         bundle = read_bundle(root)
-    except UnsupportedCandidate as error:
-        return finish("unsupported_adapter_case", str(error))
-    except InvalidCandidate as error:
-        return finish("invalid_candidate", str(error), 0.0 if mode == "full" else None)
+    except (UnsupportedCandidate, InvalidCandidate) as error:
+        return invalid_submission(mode, backend.mocked, error)
     result["submission_file_bytes"] = bundle.file_bytes
     result["workload"] = workload(mode)
     result["calibration_status"] = calibration_status
@@ -212,8 +265,8 @@ def judge(root: Path, mode: str, backend: Backend, *, calibration=None, calibrat
         result["evaluation_ran"] = True
         if not math.isfinite(evaluated.elapsed_seconds) or evaluated.elapsed_seconds < 0:
             return finish("infrastructure_failure", "invalid evaluator timing")
-        if mode == "light" and evaluated.elapsed_seconds > 900:
-            return finish("infrastructure_failure", "proposed O3 light evaluation timeout")
+        if mode == "light" and evaluated.elapsed_seconds > 5400:
+            return finish("infrastructure_failure", "light evaluation timeout")
         counts = result["workload"]["evaluation_counts"]
         if evaluated.counts != counts or set(evaluated.per_source_em) != set(counts):
             return finish("infrastructure_failure", "evaluator source/count mismatch")

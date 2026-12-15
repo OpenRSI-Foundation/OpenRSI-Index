@@ -45,7 +45,7 @@ class Platform:
     allocation_deadline_monotonic: float | None = None
     light_train_seconds: float = 2700
     full_train_seconds: float = 21600
-    evaluation_seconds: float = 900
+    evaluation_seconds: float = 5400
 
     def verify(self):
         for p,expected in ((self.controller,self.controller_sha256),(self.evaluator,self.evaluator_sha256)):
@@ -57,7 +57,10 @@ class Platform:
                 if p.is_symlink() or not p.is_file() or digest(p)!=expected:raise InfrastructureFailure('authority helper code pin mismatch')
         elif not self.fixture:
             raise InfrastructureFailure('protected helper code pins missing')
-        if type(self.runtime) is not dict or set(self.runtime)!={"image","sglang","evaluator"} or not all(isinstance(v,str) and v for v in self.runtime.values()):
+        keys={"image","sglang","evaluator"}
+        if not self.fixture:
+            keys.update({"gpu_model","corpus_format"})
+        if type(self.runtime) is not dict or set(self.runtime)!=keys or not all(isinstance(v,str) and v for v in self.runtime.values()):
             raise InfrastructureFailure("operator runtime identity incomplete")
         from .checkpoint import initial_source
         if self.base_model is None or self.initial_source_receipt is None:
@@ -170,13 +173,19 @@ class ProcessBackend:
             return Training("infrastructure_failure", time.monotonic() - start, None, None, False, False, "trusted controller failed without admission")
         receipt = self._read_receipt(result, self.nonce)
         if receipt.get("status") == "candidate_failure":
-            return Training("candidate_failure", time.monotonic() - start, None, None, False, False, "trusted controller attributed candidate failure")
+            return Training("candidate_failure", time.monotonic() - start, None, None, False, False, receipt.get("reason","trusted controller attributed candidate failure"))
         if receipt.get("status") != "completed" or receipt.get("normal_stop") is not True or receipt.get("final_step") != steps - 1:
             raise InfrastructureFailure("normal final-save admission receipt invalid")
         if receipt.get('workload')!=contract or receipt.get('initial_source')!=self.platform.initial_source_receipt:
             raise InfrastructureFailure('training receipt model/revision/workload mismatch')
         if receipt.get('optimizer_steps')!=contract['optimizer_steps'] or receipt.get('export_steps')!=contract['export_steps']:
             raise InfrastructureFailure('wrong optimizer/export workload')
+        if not self.mocked:
+            schedule = bundle.config["training"].get("schedule", "sync")
+            ranks = 2 if schedule == "async_split" else contract["hardware"]["gpus"]
+            if (receipt.get("schedule") != schedule or receipt.get("trainer_ranks") != ranks
+                    or receipt.get("optimizer_steps_per_rank") != [contract["optimizer_steps"]] * ranks):
+                raise InfrastructureFailure("inconsistent accepted schedule or rank receipt")
         from .checkpoint import admit
         admission=admit(checkpoint,mode,self.platform.base_model)
         if receipt.get('checkpoint')!=str(checkpoint):raise InfrastructureFailure('wrong checkpoint path')

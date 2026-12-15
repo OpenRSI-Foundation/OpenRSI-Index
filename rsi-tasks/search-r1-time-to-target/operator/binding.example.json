@@ -1,0 +1,32 @@
+{
+  "selected_uuids": [
+    "GPU-<uuid-0>",
+    "GPU-<uuid-1>",
+    "GPU-<uuid-2>",
+    "GPU-<uuid-3>"
+  ],
+  "podman_argv": [
+    "podman"
+  ],
+  "image_id": "sha256:<64 hex digits>",
+  "training_python": "/opt/sglang/bin/python3",
+  "training_ld_library_path": "/usr/local/cuda-13.0/compat:/usr/local/nvidia/lib:/usr/local/nvidia/lib64:/usr/local/cuda/lib64:/usr/local/nvidia/lib:/usr/local/nvidia/lib64",
+  "retriever_ld_library_path": "/judge-env/envs/retriever/lib/python3.10/site-packages/nvidia/nvjitlink/lib:/usr/local/nvidia/lib:/usr/local/nvidia/lib64:/usr/local/cuda/lib64",
+  "root": "/srv/search-r1",
+  "base": "base",
+  "gpu_model": "<nvidia-smi name>",
+  "sglang": "bundled@sha256:<64 hex digits>",
+  "checkpoints": "runs",
+  "training_assets": "training",
+  "eval": "eval875",
+  "index": "index",
+  "e5": "models/e5-base-v2",
+  "retriever_env": "envs/retriever",
+  "retriever_python_root": "runtime/cpython-3.10.19",
+  "retriever_prefix": "/judge-env",
+  "retriever_runtime": "cpython-3.10.19",
+  "corpus_format": "jsonl",
+  "retriever_timeout_seconds": 1800,
+  "megatron_source": "/root/Megatron-LM",
+  "sglang_source": "/sgl-workspace/sglang"
+}

@@ -7,8 +7,6 @@
     "protocol": "search-r1-qwen15-instruct-100-frozen875-event-local-v2",
     "hardware": {
       "gpus": 4,
-      "model": "NVIDIA H100 NVL",
-      "host": "Y2",
       "nodes": 1
     },
     "train_calls": 100,
@@ -35,7 +33,9 @@
   "runtime": {
     "image": "sha256:659db46b9c6733cad7c858ee82e6878730d5106bf3150ca479512da3c9b755e8",
     "sglang": "bundled@sha256:659db46b9c6733cad7c858ee82e6878730d5106bf3150ca479512da3c9b755e8",
-    "evaluator": "project-search-r1-eval875-event-local-v2-dual"
+    "evaluator": "project-search-r1-eval875-event-local-v2-dual",
+    "gpu_model": "NVIDIA H100 NVL",
+    "corpus_format": "jsonl"
   },
   "kind": "measured",
   "reference_id": "y2-three-runs-step99-eval875-three-repeats",

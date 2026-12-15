@@ -25,7 +25,7 @@ FULL_MANIFEST = "f686d2ff92d51fea846e6b1e4fff9f1f460ad61e43cae613a0a80655f82ef73
 EXECUTION = Path("/tests/platform/execution.json")
 DATA = Path("/tests/eval-assets/eval875")
 SAMPLES_SHA256 = "4f837ef183ac73561842704b18049ad7708b5b6d31013b43a45fa114f84ab670"
-RETRIEVER_PYTHON = "/data/team-openrsi/fqjiang-searchr1/envs/retriever/bin/python"
+from search_r1_task.retriever_config import retriever_config
 RETRIEVER_SCRIPT = Path(__file__).resolve().parent / "train_authority" / "retrieval_server.py"
 RETRIEVER = "http://127.0.0.1:19000/retrieve"
 SERVER = "http://127.0.0.1:19001"
@@ -54,7 +54,7 @@ def select_samples(mode, directory=DATA):
     return selected
 
 
-def start_service(stack, argv, env, log_path, url, payload=None):
+def start_service(stack, argv, env, log_path, url, payload=None, readiness_seconds=600):
     stream = stack.enter_context(log_path.open("xb"))
     # Inherit the evaluator process group so ProcessBackend can reap descendants on timeout.
     child = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=stream,
@@ -71,7 +71,7 @@ def start_service(stack, argv, env, log_path, url, payload=None):
     stack.callback(close)
     request = Request(url, data=None if payload is None else json.dumps(payload).encode(),
                       headers={"Content-Type": "application/json"})
-    deadline = time.monotonic() + 600
+    deadline = time.monotonic() + readiness_seconds
     while child.poll() is None and time.monotonic() < deadline:
         try:
             with urlopen(request, timeout=5) as response:
@@ -133,7 +133,7 @@ def main():
     parser.add_argument("--request", type=Path, required=True)
     parser.add_argument("--result", type=Path, required=True)
     parser.add_argument("--reference-checkpoint", type=Path,
-                        help="operator-only read-only source for a saved Y2 reference")
+                        help="operator-only read-only source for a saved reference")
     args = parser.parse_args()
     req = json.loads(args.request.read_text())
     fixed = workload(req["mode"])
@@ -151,6 +151,7 @@ def main():
     execution = json.loads(EXECUTION.read_text())
     if execution["runtime"] != req["runtime"]:
         raise ValueError("evaluator runtime differs from the training image")
+    retrieval,_ = retriever_config(execution)
     python = Path(execution["python"])
     if not python.is_absolute() or not python.is_file():
         raise ValueError("operator evaluation interpreter missing")
@@ -176,11 +177,12 @@ def main():
                      "HF_HOME": str(home / "hf"), "HF_DATASETS_CACHE": str(home / "hf/datasets")}
         env.update(cache_env)
         retriever_env = env | execution["retriever_environment"] | cache_env | {"RETRIEVER_PORT": "19000"}
-        start_service(services, [RETRIEVER_PYTHON, str(RETRIEVER_SCRIPT), "--index_path",
-                      "/judge-assets/index/e5_Flat.index", "--corpus_path", "/judge-assets/index/wiki-18.jsonl",
+        start_service(services, [retrieval["retriever_python"], str(RETRIEVER_SCRIPT), "--index_path",
+                      "/judge-assets/index/e5_Flat.index", "--corpus_path", retrieval["corpus_path"],
                       "--topk", "3", "--retriever_name", "e5", "--retriever_model",
                       "/judge-assets/models/e5-base-v2", "--faiss_gpu"], retriever_env, private / "eval-retriever.log",
-                      RETRIEVER, {"queries": ["who wrote hamlet"], "topk": 3, "return_scores": False})
+                      RETRIEVER, {"queries": ["who wrote hamlet"], "topk": 3, "return_scores": False},
+                      retrieval["retriever_timeout_seconds"])
         start_service(services, [sys.executable, "-I", "-m", "sglang.launch_server", "--model-path",
                       str(checkpoint), "--host", "127.0.0.1", "--port", "19001", "--dp-size", "1",
                       "--tp-size", "1", "--base-gpu-id", "0", "--dtype", "bfloat16", "--mem-fraction-static", "0.65",

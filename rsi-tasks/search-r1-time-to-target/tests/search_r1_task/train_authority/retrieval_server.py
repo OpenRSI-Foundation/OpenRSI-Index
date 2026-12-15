@@ -16,6 +16,7 @@
 # Adapted from https://github.com/PeterGriffinJin/Search-R1/blob/main/search_r1/search/retrieval_server.py
 
 import argparse
+from pathlib import Path
 import json
 import warnings
 
@@ -31,7 +32,18 @@ from transformers import AutoModel, AutoTokenizer
 
 
 def load_corpus(corpus_path: str):
-    corpus = datasets.load_dataset("json", data_files=corpus_path, split="train", num_proc=4)
+    path = Path(corpus_path)
+    if path.suffix == ".arrow":
+        if not path.is_dir():
+            raise ValueError("configured Arrow corpus directory missing")
+        corpus = datasets.load_from_disk(str(path), keep_in_memory=False)
+        receipt = json.loads((path / "source.json").read_text())
+        if receipt != {"source": "wiki-18.jsonl", "rows": len(corpus), "order": "original"}:
+            raise ValueError("invalid Arrow conversion receipt")
+    else:
+        corpus = datasets.load_dataset("json", data_files=str(path), split="train", num_proc=4)
+    if "contents" not in corpus.column_names:
+        raise ValueError("retrieval corpus needs contents")
     return corpus
 
 
@@ -213,6 +225,8 @@ class DenseRetriever(BaseRetriever):
             self.index = faiss.index_cpu_to_all_gpus(self.index, co=co)
 
         self.corpus = load_corpus(self.corpus_path)
+        if len(self.corpus) != self.index.ntotal:
+            raise ValueError("FAISS and corpus row counts differ")
         self.encoder = Encoder(
             model_name=self.retrieval_method,
             model_path=config.retrieval_model_path,
@@ -443,13 +457,13 @@ if __name__ == "__main__":
     parser.add_argument(
         "--index_path",
         type=str,
-        default="/home/peterjin/mnt/index/wiki-18/e5_Flat.index",
+        required=True,
         help="Corpus indexing file.",
     )
     parser.add_argument(
         "--corpus_path",
         type=str,
-        default="/home/peterjin/mnt/data/retrieval-corpus/wiki-18.jsonl",
+        required=True,
         help="Local corpus file.",
     )
     parser.add_argument("--topk", type=int, default=3, help="Number of retrieved passages for one query.")
