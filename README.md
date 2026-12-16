@@ -9,12 +9,16 @@
   <a href="#-news"><img src="https://img.shields.io/badge/News-7357CF?style=for-the-badge&logo=rss&logoColor=white" alt="News"></a>&nbsp;
   <a href="https://github.com/OpenRSI-Foundation/OpenRSI-Index/blob/main/CONTRIBUTING.md"><img src="assets/figures/contribution-call.svg" alt="Contribution Call"></a>&nbsp;
   <a href="https://index.openrsi.foundation/logs/"><img src="https://img.shields.io/badge/RSI%20Logs-14967F?style=for-the-badge&logo=google-sheets&logoColor=white" alt="RSI Logs"></a>&nbsp;
-  <a href="assets/figures/wechat.jpg"><img src="https://img.shields.io/badge/WeChat-24A36F?style=for-the-badge&logo=wechat&logoColor=white" alt="WeChat Group"></a>&nbsp;
+  <a href="assets/figures/wechat.png"><img src="https://img.shields.io/badge/WeChat-24A36F?style=for-the-badge&logo=wechat&logoColor=white" alt="WeChat Group"></a>&nbsp;
   <a href="https://discord.gg/3EG8Qhmfsa"><img src="https://img.shields.io/badge/Discord-6674D8?style=for-the-badge&logo=discord&logoColor=white" alt="Discord"></a>
 </div>
 
 ## ✨ News
 
+- **[2026-12-15]** 🏆 **OpenPhysics-Bench ranked #1 on Hugging Face Daily Papers!** AI agents produced 39 new scientific results across 50 open physics problems. [Paper](https://arxiv.org/abs/2612.18501) · [Leaderboard](https://openrsi.foundation/openrsi-physics/#leaderboard)
+- **[2026-12-15]** 📣 **January 2027 release selection is complete!** We're contacting selected contributors by email. New submissions are welcome for future rounds. [Details](CONTRIBUTING.md)
+- **[2026-12-14]** 🎮 **[OpenRSI × FunPlus](https://index.openrsi.foundation/blog/2026/openrsi-funplus/)** improved ad selection accuracy from **45% to 77% in four hours** using RSI-Anything. [Code](https://github.com/OpenRSI-Foundation/funplus-playable) · [Dataset](https://huggingface.co/datasets/OpenRSI-Foundation/funplus-playable)
+- **[2026-12-12]** ⚛️ **[Physics Commons](https://openrsi.foundation/openrsi-physics/#commons)** accepted **347 solutions in just 10 days** from 120 contributors across 40+ institutions, tackling open physics problems with AI agents. [Highlights](https://x.com/OpenRSI/status/2131914804134846687)
 - **[2026-12-06]** 🚀 Can AI make AI faster? **[OpenRSI AI-Infra-Bench](https://openrsi.foundation/OpenRSI-AI-Infra-Bench/)** put six coding agents to work on eight real SGLang-Omni serving tasks. Gemini 4 Carbon took the lead with a **2.27× geometric mean speedup**. The best part? **14 optimization PRs** from the broader project have already landed upstream. [Follow all 48 runs →](https://index.openrsi.foundation/logs/ai-infra-bench/)
 - **[2026-12-01]** ⚛️ **[OpenPhysics-Bench](https://openrsi.foundation/openrsi-physics/#home) is live!** We evaluated 19 models on 50 open physics problems. The top model beat the published result on **39 of 50**. [Explore the leaderboard and run logs](https://openrsi.foundation/openrsi-physics/#leaderboard).
 - **[2026-12-01]** 🧩 **[Physics Commons](https://openrsi.foundation/openrsi-physics/#commons)** is open for contributions! Bring an unsolved physics problem, or pick one from the collection and submit your solution.

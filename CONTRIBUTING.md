@@ -1,5 +1,12 @@
 # Contributing an RSI task with RSI-Anything
 
+> [!IMPORTANT]
+> **January 2027 release update (December 15, 2026)**
+>
+> We have finished reviewing all tasks submitted to date and are contacting the authors of selected tasks by email. Some authors have already heard from us, and outreach is still underway.
+>
+> **Selection for the January 2027 release is closed.** We will consider new submissions in future review rounds.
+
 > [!TIP]
 >
 > ### RSI-Anything: from idea to a ready RSI task <= 1h
