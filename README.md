@@ -29,7 +29,7 @@
 
 ## 📣 Call for Contributors
 
-**We're actively looking for contributors to add new, challenging tasks.** Our dedicated **agent-native RSI-Anything pipeline** helps you create a new task in **an hour or less**—bring the idea, and our agents handle the rest. See **[CONTRIBUTING.md](CONTRIBUTING.md)** for a step-by-step guide to creating and submitting tasks.
+**We're actively looking for contributors to add new, challenging tasks.** Our dedicated **agent-native RSI-Anything pipeline** helps you create a new task in **an hour or less**—bring the idea, and our agents handle the rest. See **[CONTRIBUTING.md](CONTRIBUTING.md)** for a step-by-step guide to creating and submitting tasks. **Contributors with accepted tasks will be invited as co-authors.** Have fun! 😀
 
 Clone the repository:
 
@@ -45,18 +45,6 @@ Use the proposal-agent skill at .agents/skills/proposal-agent/SKILL.md in my loc
 ```
 
 **Any questions?** Contact us at [yuetaili@uw.edu](mailto:yuetaili@uw.edu), [zhuofengli12345@gmail.com](mailto:zhuofengli12345@gmail.com), or [yfeng42@uw.edu](mailto:yfeng42@uw.edu).
-
-## 📚 Research Projects & Authorship
-
-**OpenRSI-Index** is our flagship paper. It brings together research across AI for AI (AI4AI), physics, robotics, and other fields to assess how well AI agents can conduct research independently and advance each field.
-
-This repository primarily collects AI4AI research tasks. **We will include every task formally accepted through this repository in OpenRSI-Index and invite its contributors to co-author the paper.**
-
-We review tasks in batches. See [Task review and acceptance](CONTRIBUTING.md#task-review-and-acceptance) for the review criteria and how we handle submissions after a selection window closes.
-
-### Domain-Specific Projects
-
-Each domain project brings together a **Domain Lead** and a team of specialists to study questions in their field. These teams may develop specialized benchmarks and methods or publish separate papers. For questions about a specific project, research opportunities, or publication plans, please contact its Domain Lead directly.
 
 ## 🔥 Call for Compute
 

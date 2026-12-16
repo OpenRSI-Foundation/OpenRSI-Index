@@ -1,5 +1,12 @@
 # Contributing an RSI task with RSI-Anything
 
+> [!IMPORTANT]
+> **January 2027 release update (December 15, 2026)**
+>
+> We have finished reviewing all tasks submitted to date and are contacting the authors of selected tasks by email. Some authors have already heard from us, and outreach is still underway.
+>
+> **Selection for the January 2027 release is closed.** We will consider new submissions in future review rounds.
+
 > [!TIP]
 >
 > ### RSI-Anything: from idea to a ready RSI task <= 1h
@@ -11,22 +18,6 @@
 ![Contributor and agent roles across five steps: share your idea while proposal-agent drafts (20 min); confirm the proposal for automatic Discussion submission and review (5 min); answer only if asked while agents build the private repo (25 min); provide compute resources and launch skills while agents validate, run, and recover (varies by task); request uploads and share feedback while agents upload logs (a few minutes).](assets/figures/rsi-anything-workflow.svg)
 
 *Times are estimated elapsed durations, including agent work.*
-
-## Task review and acceptance
-
-This repository primarily collects AI for AI (AI4AI) tasks for **OpenRSI-Index**, our flagship paper spanning AI4AI, physics, robotics, and other fields. **We will include every task formally accepted through this repository in OpenRSI-Index and invite its contributors to co-author the paper.**
-
-We review tasks in batches. Here is how a submission progresses through review.
-
-1. **Proposal approval.** When the Discussion bot posts `ACCEPTED`, the proposal assumptions are resolved and task generation can proceed.
-2. **Scientific review.** Uploading the completed experiment trajectory makes your task ready for review. We assess scientific significance, soundness, novelty, experimental rigor, and reproducibility. We independently reproduce submitted tasks.
-3. **Final acceptance.** The OpenRSI-Index team confirms which tasks will appear in the paper and invites their contributors to co-author it.
-
-We will consider tasks submitted after a selection window closes in subsequent review batches. We will announce publication timelines and contribution deadlines in this repository.
-
-For questions about a domain-specific project or its publication plans, please contact the project's Domain Lead directly.
-
-## How to submit a task
 
 ### 1. Create a proposal
 
@@ -138,7 +129,7 @@ for Slurm/LSF, including single-node allocations:
    repository.
 
 > [!CAUTION]
-> Proposal approval and trajectory submission do not guarantee final acceptance. See [Task review and acceptance](#task-review-and-acceptance) for the criteria.
+> We review every task for scientific soundness, rigor, and novelty, and independently reproduce submitted tasks. Proposal approval and trajectory submission do not guarantee inclusion. A task with an unreasonable, unsupported, or irreproducible design may still be rejected after trajectory submission and excluded from OpenRSI-Index.
 
 ### 5. Share feedback
 
