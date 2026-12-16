@@ -705,6 +705,9 @@ class FakeDockerClient:
         self.networks = FakeDockerNetworks()
         self.volumes = FakeDockerVolumes()
 
+    def info(self) -> dict[str, str]:
+        return {"OperatingSystem": "Linux"}
+
 
 class FakeDockerVolume:
     """Specific fake for Docker SDK local volume inspection."""
