@@ -110,3 +110,16 @@ def test_arbitrary_size_integer_overflow_is_invalid_reward(tmp_path):
     assert dict(result.rewards) == {}
     assert result.score is None
     assert "finite" in result.error.lower()
+
+
+@pytest.mark.parametrize("filename", ["reward.json", "reward.txt"])
+def test_invalid_utf8_reward_returns_an_explicit_error(tmp_path, filename):
+    (tmp_path / filename).write_bytes(b"\xff")
+    if filename == "reward.json":
+        (tmp_path / "reward.txt").write_text("1")
+
+    result = read_reward(tmp_path, None)
+
+    assert dict(result.rewards) == {}
+    assert result.score is None
+    assert "utf-8" in result.error.lower()
