@@ -1,5 +1,6 @@
 import json
 from pathlib import Path, PurePosixPath
+from types import SimpleNamespace
 
 import pytest
 from docker.errors import APIError
@@ -28,6 +29,7 @@ from rsi_harness.models import (
     SubmissionStatus,
     VerifierPlan,
 )
+from rsi_harness.runtime import desktop
 from rsi_harness.runtime.artifacts import RunArtifactWriter
 from rsi_harness.runtime.judge import (
     OUTPUT_TRUNCATION_MARKER,
@@ -1984,9 +1986,13 @@ def test_each_evaluation_opens_and_closes_a_fresh_round_runtime(tmp_path):
     ]
 
 
+@pytest.mark.parametrize("platform", ["linux", "darwin"])
 def test_docker_round_factory_creates_fresh_network_and_policy_per_submission(
     tmp_path,
+    monkeypatch,
+    platform,
 ):
+    monkeypatch.setattr(desktop, "sys", SimpleNamespace(platform=platform))
     plan = make_run_plan(tmp_path)
     (plan.task.source_dir / "tests").mkdir(parents=True)
     (plan.task.source_dir / "tests" / "test.sh").write_text("#!/bin/bash\n")
