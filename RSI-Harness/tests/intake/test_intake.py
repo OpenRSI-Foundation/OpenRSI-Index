@@ -670,6 +670,20 @@ def _zip_with(name: str, mode: int | None = None) -> bytes:
     return buffer.getvalue()
 
 
+@pytest.mark.parametrize(("mode", "permissions"), [(None, 0o600), (0o100755, 0o755)])
+def test_regular_zip_entries_preserve_content_and_permissions(
+    tmp_path: Path, mode: int | None, permissions: int
+) -> None:
+    archive = tmp_path / "bundle.zip"
+    archive.write_bytes(_zip_with("task/instruction.md", mode))
+
+    unpack_bundle(archive, tmp_path / "out")
+
+    extracted = tmp_path / "out/task/instruction.md"
+    assert extracted.read_text() == "x"
+    assert extracted.stat().st_mode & 0o777 == permissions
+
+
 @pytest.mark.parametrize(
     ("archive", "message"),
     [
@@ -677,6 +691,7 @@ def _zip_with(name: str, mode: int | None = None) -> bytes:
         (_zip_with("/abs.txt"), "absolute"),
         (_zip_with("a\\b.txt"), "backslash"),
         (_zip_with("link", 0o120777), "link"),
+        (_zip_with("pipe", 0o010600), "special"),
     ],
 )
 def test_unsafe_archives_are_refused(
