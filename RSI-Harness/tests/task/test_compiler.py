@@ -652,6 +652,25 @@ def test_compile_preserves_explicit_zero_agent_timeout(tmp_path):
     assert definition.agent.timeout_seconds == 0.0
 
 
+@pytest.mark.parametrize("phase", ["agent", "verifier", "environment"])
+@pytest.mark.parametrize("value", ["nan", "inf", "-inf", "-1"])
+def test_compile_rejects_invalid_phase_timeouts(tmp_path, phase, value):
+    if phase == "environment":
+        task_toml = DEFAULT_TASK_TOML.replace(
+            "[environment]", f"[environment]\nbuild_timeout_sec = {value}"
+        )
+    else:
+        default = 60 if phase == "agent" else 30
+        task_toml = DEFAULT_TASK_TOML.replace(
+            f"[{phase}]\ntimeout_sec = {default}",
+            f"[{phase}]\ntimeout_sec = {value}",
+        )
+    task_dir = write_harbor_task(tmp_path, task_toml=task_toml)
+
+    with pytest.raises(UnsupportedTaskError, match="timeout_seconds"):
+        HarborTaskCompiler().compile(task_dir, CompileOptions())
+
+
 def test_compile_accepts_official_default_build_timeout(tmp_path):
     """Rejecting Harbor's explicit default would reject otherwise standard tasks."""
     task_toml = DEFAULT_TASK_TOML.replace(
