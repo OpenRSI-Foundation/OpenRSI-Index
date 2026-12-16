@@ -126,7 +126,8 @@ def _extract_zip(archive: Path, extractor: _Extractor) -> None:
             unix_mode = info.external_attr >> 16
             if rel is None:
                 continue
-            if unix_mode and not (stat.S_ISREG(unix_mode) or stat.S_ISDIR(unix_mode)):
+            # ZIP writers may store permissions without Unix file-type bits.
+            if stat.S_IFMT(unix_mode) not in (0, stat.S_IFREG, stat.S_IFDIR):
                 raise BundleError(f"archive entry is a link or special file: {rel}")
             perms = stat.S_IMODE(unix_mode) & 0o777
             if info.is_dir():
