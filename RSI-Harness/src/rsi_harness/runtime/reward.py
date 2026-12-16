@@ -19,7 +19,7 @@ def read_reward(log_dir: Path, primary_key: str | None) -> RewardResult:
     text_path = root / "reward.txt"
     try:
         if json_path.exists():
-            raw_text = json_path.read_text()
+            raw_text = json_path.read_text(encoding="utf-8")
             if not raw_text.strip():
                 return _invalid("reward.json is empty")
             try:
@@ -29,7 +29,7 @@ def read_reward(log_dir: Path, primary_key: str | None) -> RewardResult:
             if not isinstance(raw_rewards, dict):
                 return _invalid("reward.json must contain an object")
         elif text_path.exists():
-            raw_text = text_path.read_text()
+            raw_text = text_path.read_text(encoding="utf-8")
             if not raw_text.strip():
                 return _invalid("reward.txt is empty")
             try:
@@ -38,6 +38,8 @@ def read_reward(log_dir: Path, primary_key: str | None) -> RewardResult:
                 return _invalid("reward.txt must contain one numeric value")
         else:
             return _invalid("Harbor reward file is missing")
+    except UnicodeDecodeError:
+        return _invalid("Harbor reward file is not valid UTF-8")
     except OSError as error:
         return _invalid(f"Harbor reward file could not be read: {error}")
 
