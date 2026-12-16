@@ -624,15 +624,20 @@ def run_command(
             typer.echo(f"Error: {detail.removeprefix('Value error, ')}", err=True)
             raise typer.Exit(2) from None
 
-    options = CompileOptions(
-        agent_name=agent,
-        primary_reward=primary_reward,
-        score_direction=score_direction,
-        agent_timeout_seconds=timeout,
-        max_submissions=max_submissions,
-        cooldown_seconds=cooldown,
-        disable_stop_hook=disable_stop_hook,
-    )
+    try:
+        options = CompileOptions(
+            agent_name=agent,
+            primary_reward=primary_reward,
+            score_direction=score_direction,
+            agent_timeout_seconds=timeout,
+            max_submissions=max_submissions,
+            cooldown_seconds=cooldown,
+            disable_stop_hook=disable_stop_hook,
+        )
+    except ValidationError as error:
+        problem = error.errors()[0]
+        typer.echo(f"Error: {problem['loc'][0]}: {problem['msg']}", err=True)
+        raise typer.Exit(2) from None
     if cluster is not None:
         cluster_request = ClusterRunRequest(
             task_dir=task,

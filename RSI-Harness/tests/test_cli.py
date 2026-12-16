@@ -1829,3 +1829,16 @@ def test_the_resume_summary_of_a_final_judge_run(capsys, final_judge) -> None:
     assert ("Final judge:" in output) is final_judge
     assert ("agent-2 ends the attempt" in output) is final_judge
     assert ("Submissions:" in output) is not final_judge
+
+
+@pytest.mark.parametrize("option", ["--timeout", "--cooldown"])
+def test_run_refuses_infinite_time_budgets(cli, tmp_path, option):
+    cli_module, services = cli
+    task = tmp_path / "task"
+    task.mkdir()
+
+    result = CliRunner().invoke(cli_module.app, ["run", str(task), option, "inf"])
+
+    assert result.exit_code == 2
+    assert "finite number" in result.output
+    assert services.requests == []

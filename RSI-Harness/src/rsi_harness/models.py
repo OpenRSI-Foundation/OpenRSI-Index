@@ -185,9 +185,9 @@ class CompileOptions(PersistedModel):
     agent_name: str = "codex"
     primary_reward: str | None = None
     score_direction: Literal["maximize", "minimize"] = "maximize"
-    agent_timeout_seconds: float | None = None
+    agent_timeout_seconds: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     max_submissions: int | None = None
-    cooldown_seconds: float = 0.0
+    cooldown_seconds: float = Field(default=0.0, ge=0, allow_inf_nan=False)
     disable_stop_hook: bool = False
 
 
@@ -261,7 +261,7 @@ class MainServiceConfig(PersistedModel):
     cpus: int | None = None
     memory_mb: int | None = None
     storage_mb: int | None = None
-    build_timeout_seconds: float = 600.0
+    build_timeout_seconds: float = Field(default=600.0, ge=0, allow_inf_nan=False)
     network_mode: Literal["public", "no-network", "allowlist"] = "no-network"
     gpu_requirement: GPURequirement | None = None
 
@@ -376,7 +376,7 @@ class NetworkPolicy(PersistedModel):
 class VerifierPlan(PersistedModel):
     command: tuple[str, ...]
     gpu_count: Annotated[int, Field(strict=True, ge=0)] = 0
-    timeout_seconds: float = 30.0
+    timeout_seconds: float = Field(default=30.0, ge=0, allow_inf_nan=False)
     user: str | None = None
     environment: tuple[tuple[str, str], ...] = ()
     secret_env_names: tuple[str, ...] = ()
@@ -425,7 +425,7 @@ class AgentPlan(PersistedModel):
     name: str
     model: str | None = None
     reasoning_effort: str | None = None
-    timeout_seconds: float = 60.0
+    timeout_seconds: float = Field(default=60.0, ge=0, allow_inf_nan=False)
     user: str | None = None
     environment: tuple[tuple[str, str], ...] = ()
     secret_env_names: tuple[str, ...] = ()
