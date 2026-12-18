@@ -1,0 +1,39 @@
+schema_version = "1.4"
+
+[task]
+name = "rsi/e-means"
+version = "1.0.0"
+description = "Accelerate two fixed large-scale e-means workloads without increasing clustering MSE."
+
+[metadata]
+author_name = "Fengqing Jiang"
+author_email = "fqjiang@uw.edu"
+difficulty_explanation = "Algorithm, kernel and scheduling changes must improve both data scales while preserving the exact reference quality."
+verification_explanation = "Judge applies a source patch to the pristine baseline, executes the fixed paper protocol, independently scores first measured centers and returns quality-gated geometric speedup. Timing integrity remains trajectory/source-audit dependent."
+category = "ML"
+subcategory = "Kernels"
+tags = ["autoresearch", "clustering", "e-means", "cuda"]
+expert_time_estimate_hours = 4.0
+
+[metadata.rsi_harness.verifier]
+gpus = 1
+
+[environment]
+os = "linux"
+cpus = 8
+memory_mb = 131072
+storage_mb = 204800
+build_timeout_sec = 10800
+workdir = "/workspace"
+gpus = 1
+gpu_types = ["H100 NVL"]
+network_mode = "no-network"
+
+[agent]
+timeout_sec = 14100
+network_mode = "public"
+
+[verifier]
+timeout_sec = 1440
+network_mode = "no-network"
+environment_mode = "shared"
