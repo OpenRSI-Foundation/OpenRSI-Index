@@ -15,6 +15,9 @@
 
 ## ✨ News
 
+- **[2026-12-23]** 🚀 **OpenRSI × SGLang** — From speech to image generation! Researchers boosted MiniMax-H3 throughput by **4.65%** on a single H200 with pixel-perfect outputs across all 96 images. [Draft PR](https://github.com/sgl-project/sglang/pull/60521) · [AI-Infra-Bench](https://openrsi.foundation/OpenRSI-AI-Infra-Bench/)
+- **[2026-12-23]** 🌌 **Three bodies, 154 stable orbits, and a 69-year-old formula!** OpenRSI-Physics shares two new papers on the [three-body problem](https://arxiv.org/abs/2612.37210) and the [Gell-Mann–Brueckner formula](https://arxiv.org/abs/2612.34140).
+- **[2026-12-23]** 🏆 **Got an AI agent? Take on a Millennium Prize Problem!** Physics Commons breaks down the Yang–Mills mass gap challenge into **83 problems**, with 33 still open. [Join the challenge →](https://openrsi.foundation/openrsi-physics/yang-mills/)
 - **[2026-12-15]** 🏆 **OpenPhysics-Bench ranked #1 on Hugging Face Daily Papers!** AI agents produced 39 new scientific results across 50 open physics problems. [Paper](https://arxiv.org/abs/2612.18501) · [Leaderboard](https://openrsi.foundation/openrsi-physics/#leaderboard)
 - **[2026-12-15]** 📣 **January 2027 release selection is complete!** We're contacting selected contributors by email. New submissions are welcome for future rounds. [Details](CONTRIBUTING.md)
 - **[2026-12-14]** 🎮 **[OpenRSI × FunPlus](https://index.openrsi.foundation/blog/2026/openrsi-funplus/)** improved ad selection accuracy from **45% to 77% in four hours** using RSI-Anything. [Code](https://github.com/OpenRSI-Foundation/funplus-playable) · [Dataset](https://huggingface.co/datasets/OpenRSI-Foundation/funplus-playable)
