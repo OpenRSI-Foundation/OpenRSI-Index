@@ -189,6 +189,10 @@ class CompileOptions(PersistedModel):
     max_submissions: int | None = None
     cooldown_seconds: float = Field(default=0.0, ge=0, allow_inf_nan=False)
     disable_stop_hook: bool = False
+    meta_harness: bool = False
+    checkpoint_patience: int = Field(default=1, ge=1, strict=True)
+    meta_harness_dedup: bool = True
+    meta_harness_failure_memory_entries: int = Field(default=5, ge=0, strict=True)
 
 
 class RunPaths(PersistedModel):

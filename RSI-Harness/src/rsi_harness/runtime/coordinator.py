@@ -264,6 +264,7 @@ class EmbeddedSubmissionServerFactory:
     bridge_gateway: str
     startup_timeout_seconds: float = 5.0
     shutdown_timeout_seconds: float = 10.0
+    round_controller: Any | None = None
 
     def __call__(
         self, evaluator: Any, artifacts: Any, clock: Any
@@ -272,6 +273,7 @@ class EmbeddedSubmissionServerFactory:
             evaluator=evaluator,
             artifact_writer=artifacts,
             clock=clock,
+            round_controller=self.round_controller,
         )
         owner = EmbeddedJudgeServer(
             service,
