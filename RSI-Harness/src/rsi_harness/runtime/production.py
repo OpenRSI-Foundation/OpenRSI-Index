@@ -126,6 +126,11 @@ from rsi_harness.runtime.recovery import (
 from rsi_harness.runtime.redaction import redact_exact_values, redact_text
 from rsi_harness.runtime.resume import ResumeContext, plan_resume, same_gpu_shape
 from rsi_harness.runtime.rootfs_snapshot import DockerRootfsSnapshotBackend
+from rsi_harness.runtime.round_controller import (
+    DockerWorkWorkspaceController,
+    RoundController,
+    RoundControllerConfig,
+)
 from rsi_harness.runtime.run_request import write_run_request
 from rsi_harness.runtime.sandbox import SandboxBroker
 from rsi_harness.runtime.sandbox_budget import SandboxAdmissionPool, SandboxJournal
@@ -1278,6 +1283,12 @@ class _ProductionRunComposition:
     ) -> Any:
         if is_desktop(self.client):
             validate_desktop_images(images)
+        self._round_controller_config = RoundControllerConfig(
+            enabled=request.options.meta_harness,
+            rollback_after=request.options.checkpoint_patience,
+            dedup_enabled=request.options.meta_harness_dedup,
+            failure_memory_entries=request.options.meta_harness_failure_memory_entries,
+        )
         self.run_id = run_id
         self.event_callback("run_started", run_id)
         if self.preparation is not None:
@@ -1412,10 +1423,20 @@ class _ProductionRunComposition:
         return self.artifacts
 
     def start_server(self, evaluator: Any, artifacts: Any, clock: Any) -> Any:
+        round_controller_config = getattr(self, "_round_controller_config", None)
+        round_controller = None
+        if round_controller_config is not None and round_controller_config.enabled:
+            round_controller = RoundController(
+                config=round_controller_config,
+                run_root=artifacts.root,
+                workspace=DockerWorkWorkspaceController(self.client),
+                score_direction=self.plan.task.score_direction,
+            )
         self.started_server = EmbeddedSubmissionServerFactory(
             bind_host=self.bind_host,
             port=0,
             bridge_gateway=self.bridge_gateway,
+            round_controller=round_controller,
         )(evaluator, artifacts, clock)
         return self.started_server
 
