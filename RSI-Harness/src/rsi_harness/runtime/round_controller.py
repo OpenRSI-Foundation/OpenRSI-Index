@@ -1,22 +1,4 @@
-"""Task-agnostic opt-in round controller for RSI-Harness.
-
-Operates strictly on the Work container's WORKDIR and host-side run artifacts
-(report, feedback/*.log, evolve_state.json, agent_output.txt). Never modifies
-the Judge container or its image, and performs zero LLM calls.
-
-Capabilities (all opt-in via ``CompileOptions.meta_harness``):
-1. Best-checkpoint rollback: retains a host-side archive of the best-scoring
-   Work WORKDIR and restores it automatically after consecutive regressions or
-   failed rounds.
-2. Structured failure memory: extracts concise error signatures and changed
-   files from host-side artifacts and appends a compact summary to feedback.
-3. Repeat-hypothesis deduplication: fingerprints WORKDIR before launching the
-   Judge and rejects exact duplicates of prior failed/regressed submissions
-   locally without consuming a Judge round.
-4. Structured event ledger: appends every evaluated round, checkpoint save,
-   rollback, deduplication rejection, and failure-memory update to
-   ``meta_harness_events.jsonl``.
-"""
+"""Opt-in round controller: best-checkpoint rollback, failure memory, dedup."""
 
 from __future__ import annotations
 
@@ -78,6 +60,18 @@ ROOT_VIRTUAL_DIRS: frozenset[str] = frozenset({"proc", "sys", "dev", "run", "tmp
 _RM_BATCH_SIZE = 500
 
 
+class NonWorkContainerError(RuntimeError):
+    """Raised before any workspace access when the container role is not work."""
+
+
+def require_work_container(container: ContainerRef) -> None:
+    if container.role != "work":
+        raise NonWorkContainerError(
+            f"round controller only operates on the Work container, "
+            f"got role={container.role!r}"
+        )
+
+
 def is_engine_owned_root_path(rel: str) -> bool:
     return any(
         rel == prefix or rel.startswith(prefix + "/")
@@ -89,8 +83,6 @@ WORK_HISTORY_PATH = f"{WORK_FEEDBACK_MOUNT}/{HISTORY_DIR_NAME}"
 
 
 class RoundControllerConfig(BaseModel):
-    """Runtime settings for the opt-in round controller."""
-
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     enabled: bool = False
@@ -104,8 +96,6 @@ class RoundControllerConfig(BaseModel):
 
 @dataclass(frozen=True, slots=True)
 class WorkspaceSnapshot:
-    """Deterministic fingerprint and per-file SHA-256 map of Work WORKDIR."""
-
     fingerprint: str
     file_hashes: Mapping[str, str]
     skipped_files: tuple[str, ...] = ()
@@ -113,8 +103,6 @@ class WorkspaceSnapshot:
 
 @dataclass(frozen=True, slots=True)
 class DiffSummary:
-    """File-level diff relative to the reference (best or initial) snapshot."""
-
     added: tuple[str, ...] = ()
     modified: tuple[str, ...] = ()
     removed: tuple[str, ...] = ()
@@ -141,8 +129,6 @@ class DiffSummary:
 
 @dataclass(frozen=True, slots=True)
 class FailureMemoryEntry:
-    """One failed or regressed round summarized strictly from host artifacts."""
-
     round_id: str
     status: str
     score: float | None
@@ -153,8 +139,6 @@ class FailureMemoryEntry:
 
 
 class WorkWorkspaceController(Protocol):
-    """Host-side operations on the Work container's WORKDIR only."""
-
     def snapshot(self, container: ContainerRef, workdir: str) -> WorkspaceSnapshot: ...
 
     def save_checkpoint(
@@ -185,7 +169,6 @@ class WorkWorkspaceController(Protocol):
 
 
 def compute_workspace_fingerprint(file_hashes: Mapping[str, str]) -> str:
-    """Compute a deterministic SHA-256 over sorted (relative_path, sha256) pairs."""
     digest = hashlib.sha256()
     for relpath in sorted(file_hashes):
         digest.update(relpath.encode("utf-8"))
@@ -198,7 +181,6 @@ def compute_workspace_fingerprint(file_hashes: Mapping[str, str]) -> str:
 def diff_snapshots(
     base: Mapping[str, str] | None, current: Mapping[str, str]
 ) -> DiffSummary:
-    """Compute added, modified, and removed relative paths between snapshots."""
     if base is None:
         return DiffSummary(added=tuple(sorted(current)))
     added = tuple(sorted(path for path in current if path not in base))
@@ -219,7 +201,6 @@ def extract_error_signature(
     *,
     max_chars: int = MAX_ERROR_SIGNATURE_CHARS,
 ) -> str:
-    """Extract a concise, deterministic error signature from host-side artifacts."""
     if report.error:
         return _truncate_single_line(report.error, max_chars)
     if verifier_output_path is not None and verifier_output_path.is_file():
@@ -395,8 +376,6 @@ def select_history_files(
 
 
 class LocalDirWorkspaceController:
-    """Filesystem-backed workspace controller for unit tests and local checks."""
-
     def __init__(
         self,
         root_dir: Path,
@@ -410,7 +389,7 @@ class LocalDirWorkspaceController:
         self._root_workdir = False
 
     def snapshot(self, container: ContainerRef, workdir: str) -> WorkspaceSnapshot:
-        del container
+        require_work_container(container)
         self._root_workdir = workdir == "/"
         file_hashes: dict[str, str] = {}
         skipped: list[str] = []
@@ -443,7 +422,8 @@ class LocalDirWorkspaceController:
         checkpoint_path: Path,
         tracked_files: Sequence[str],
     ) -> None:
-        del container, workdir
+        require_work_container(container)
+        del workdir
         checkpoint_path.parent.mkdir(parents=True, exist_ok=True)
         fd, tmp_name = tempfile.mkstemp(
             prefix=".best_checkpoint.", suffix=".tar", dir=checkpoint_path.parent
@@ -468,7 +448,8 @@ class LocalDirWorkspaceController:
         current_tracked_files: Sequence[str],
         checkpoint_tracked_files: Sequence[str],
     ) -> None:
-        del container, workdir
+        require_work_container(container)
+        del workdir
         keep = set(checkpoint_tracked_files)
         removed_dirs: set[Path] = set()
         for rel in current_tracked_files:
@@ -499,7 +480,8 @@ class LocalDirWorkspaceController:
         *,
         max_bytes: int,
     ) -> dict[str, bytes | None]:
-        del container, workdir
+        require_work_container(container)
+        del workdir
         result: dict[str, bytes | None] = {}
         for rel in relpaths:
             if not _safe_relpath(rel):
@@ -525,8 +507,6 @@ def _tar_name(name: str) -> str:
 
 
 class _LinkedMember:
-    """A hard-link tar member viewed as the regular file it points to."""
-
     def __init__(self, info: tarfile.TarInfo, target: tarfile.TarInfo) -> None:
         self.name = info.name
         self.size = info.size
@@ -642,7 +622,6 @@ def _ancestor_dirs_deepest_first(
     *,
     ignored_dirs: frozenset[str],
 ) -> list[str]:
-    """Return unique ancestor directory relpaths sorted deepest-first."""
     dirs: set[str] = set()
     for rel in relpaths:
         parts = rel.split("/")[:-1]
@@ -895,6 +874,7 @@ class DockerWorkWorkspaceController:
 
     def snapshot(self, container: ContainerRef, workdir: str) -> WorkspaceSnapshot:
         """Fingerprint WORKDIR without buffering large files in host RAM."""
+        require_work_container(container)
         docker_container = self._client.containers.get(container.container_id)
         snap = self._snapshot_via_python(docker_container, workdir)
         if snap is not None:
@@ -912,6 +892,7 @@ class DockerWorkWorkspaceController:
         tracked_files: Sequence[str],
     ) -> None:
         """Save all tracked files in one streaming tar pass straight to disk."""
+        require_work_container(container)
         checkpoint_path.parent.mkdir(parents=True, exist_ok=True)
         fd, tmp_name = tempfile.mkstemp(
             prefix=".best_checkpoint.", suffix=".tar", dir=checkpoint_path.parent
@@ -959,6 +940,7 @@ class DockerWorkWorkspaceController:
         checkpoint_tracked_files: Sequence[str],
     ) -> None:
         """Batch-delete extra files, prune empty dirs, and stream-restore tar."""
+        require_work_container(container)
         docker_container = self._client.containers.get(container.container_id)
         norm_workdir = posixpath.normpath(workdir)
         keep = set(checkpoint_tracked_files)
@@ -1043,6 +1025,7 @@ class DockerWorkWorkspaceController:
         max_bytes: int,
     ) -> dict[str, bytes | None]:
         """Read a batch of relative paths in one streaming tar pass."""
+        require_work_container(container)
         result: dict[str, bytes | None] = {rel: None for rel in relpaths}
         safe = [rel for rel in relpaths if _safe_relpath(rel)]
         if not safe:
@@ -1150,8 +1133,6 @@ How to use it
 
 
 class RoundController:
-    """Stateful host-side controller coordinating rollback, memory, and dedup."""
-
     def __init__(
         self,
         *,
@@ -1207,7 +1188,6 @@ class RoundController:
     def capture_baseline(
         self, work_container: ContainerRef, plan: RunPlan
     ) -> None:
-        """Capture the initial WORKDIR snapshot before the agent edits files."""
         if self._baseline_file_hashes is not None:
             return
         workdir = str(plan.task.workdir or "/workspace")
