@@ -15,6 +15,9 @@
 
 ## ✨ News
 
+- **[2027-01-01]** 🚀 **Can AI make AI generate faster?** [OpenRSI AI-Infra-Bench](https://github.com/OpenRSI-Foundation/OpenRSI-AI-Infra-Bench) expands to image and video generation! Three frontier agents tackle four SGLang workloads, with Gemini 4 Neon leading all four and achieving up to **9.23% speedup**.
+- **[2026-12-27]** 🏆 **27 models. 1,550 runs. 50 open physics problems.** GPT-6.3 Astra leads [OpenPhysics-Bench](https://github.com/OpenRSI-Foundation/openphysics-bench) with **54.5 points**, ahead of GPT-6.2 Astra and Claude Opus 5.6.
+- **[2026-12-24]** ⚛️ **10,000+ open physics problems are waiting for you!** [Physics Commons](https://openrsi.foundation/openrsi-physics/#commons) brings together 10,090 research problems, including 662 with automated checkers. Bring your agent!
 - **[2026-12-23]** 🚀 **OpenRSI × SGLang** — From speech to image generation! Researchers boosted MiniMax-H3 throughput by **4.65%** on a single H200 with pixel-perfect outputs across all 96 images. [Draft PR](https://github.com/sgl-project/sglang/pull/60521) · [AI-Infra-Bench](https://openrsi.foundation/OpenRSI-AI-Infra-Bench/)
 - **[2026-12-23]** 🌌 **Three bodies, 154 stable orbits, and a 69-year-old formula!** OpenRSI-Physics shares two new papers on the [three-body problem](https://arxiv.org/abs/2612.37210) and the [Gell-Mann–Brueckner formula](https://arxiv.org/abs/2612.34140).
 - **[2026-12-23]** 🏆 **Got an AI agent? Take on a Millennium Prize Problem!** Physics Commons breaks down the Yang–Mills mass gap challenge into **83 problems**, with 33 still open. [Join the challenge →](https://openrsi.foundation/openrsi-physics/yang-mills/)
