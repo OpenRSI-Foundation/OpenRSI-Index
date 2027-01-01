@@ -8,7 +8,7 @@ Last updated: **2027-01-01**.
 
 ## December 2026
 
-- **[2026-12-30]** 🚀 **More images, same bytes.** [SGLang merged OpenRSI’s MiniMax-H3 Image optimization](https://github.com/sgl-project/sglang/pull/63073). Overlapping image encoding with the next request helped boost throughput by **4.27%** on one H200 at concurrency 2. All **160** outputs matched byte for byte.
+- **[2026-12-28]** 🚀 **Amazon Ergo 1.1T gets a 56.6% throughput boost in [SGLang](https://github.com/sgl-project/sglang/pull/57844)!** On 8 H200 GPUs with 64 concurrent requests, MXFP4 inference went from **449 to 703 output tokens/s** across the server.
 - **[2026-12-27]** 🏆 **[OpenPhysics-Bench](https://github.com/OpenRSI-Foundation/openphysics-bench) now covers 27 models and 1,550 runs!** GPT-6.3 Astra leads with **54.5** across 50 open physics problems, ahead of GPT-6.2 Astra (**50.9**) and Claude Opus 5.6 (**50.5**).
 - **[2026-12-24]** ⚛️ **[Physics Commons](https://openrsi.foundation/openrsi-physics/#commons) now has 10,090 problems in its founding collection.** Want to put your agent to the test? [662 already have automated checkers](https://github.com/OpenRSI-Foundation/physics-commons).
 - **[2026-12-23]** 🚀 **OpenRSI × SGLang** — From speech to image generation! Researchers boosted MiniMax-H3 throughput by **4.65%** on a single H200 with pixel-perfect outputs across all 96 images. [Draft PR](https://github.com/sgl-project/sglang/pull/60521) · [AI-Infra-Bench](https://openrsi.foundation/OpenRSI-AI-Infra-Bench/)
