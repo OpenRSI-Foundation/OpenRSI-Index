@@ -523,6 +523,28 @@ def run_command(
             help="Allow the Agent to stop naturally without the RSI Loop stop hook",
         ),
     ] = False,
+    meta_harness: Annotated[
+        bool,
+        typer.Option(
+            "--meta-harness/--no-meta-harness",
+            help=(
+                "Enable the opt-in meta-harness round controller (best-checkpoint "
+                "rollback, failure memory, repeat-submission deduplication, and a "
+                "read-only prior-round history archive in Work)"
+            ),
+        ),
+    ] = False,
+    checkpoint_patience: Annotated[
+        int,
+        typer.Option(
+            "--checkpoint-patience",
+            min=1,
+            help=(
+                "Consecutive failed or regressed rounds before restoring best "
+                "checkpoint when --meta-harness is enabled"
+            ),
+        ),
+    ] = 1,
     cluster: Annotated[
         str | None,
         typer.Option(
@@ -633,6 +655,8 @@ def run_command(
             max_submissions=max_submissions,
             cooldown_seconds=cooldown,
             disable_stop_hook=disable_stop_hook,
+            meta_harness=meta_harness,
+            checkpoint_patience=checkpoint_patience,
         )
     except ValidationError as error:
         problem = error.errors()[0]
@@ -728,6 +752,13 @@ def run_command(
         typer.echo(_field("Cooldown:", f"{cooldown}s"))
     if disable_stop_hook:
         typer.echo(_field("Stop hook:", "disabled"))
+    if meta_harness:
+        typer.echo(
+            _field(
+                "Meta-harness:",
+                f"enabled (checkpoint_patience={checkpoint_patience})",
+            )
+        )
     if agent_auth is not None:
         typer.echo(_field("Agent auth:", agent_auth.value))
     if judge_llm is not None:

@@ -75,10 +75,12 @@ class SubmissionService:
         evaluator: Evaluator,
         artifact_writer: object,
         clock: Clock,
+        round_controller: Any | None = None,
     ) -> None:
         self._evaluator = evaluator
         self._artifact_writer: Any = artifact_writer
         self._clock = clock
+        self._round_controller: Any = round_controller
         self._session: SubmissionSessionState | None = None
         self._run_plan: RunPlan | None = None
         self._work_container: ContainerRef | None = None
@@ -141,7 +143,9 @@ class SubmissionService:
             self._max_submissions = max_submissions
             self._cooldown_seconds = cooldown_seconds
             self._final_judge = final_judge
-            return token
+        if self._round_controller is not None and not final_judge:
+            self._round_controller.capture_baseline(work_container, run_plan)
+        return token
 
     @property
     def session_state(self) -> SubmissionSessionState:
@@ -159,6 +163,8 @@ class SubmissionService:
     def submit(self, token: str) -> str:
         """Synchronously evaluate and persist one serialized Agent round."""
         self._authenticate(token)
+        if self._round_controller is not None and not self._final_judge:
+            return self._submit_with_round_controller()
         report, remaining = self._round()
         if self._final_judge:
             # Recorded before the result reaches the Agent: a run judged on
@@ -168,6 +174,28 @@ class SubmissionService:
             self.final_round_done.set()
             return rendered
         return _render_feedback(report, remaining_budget=remaining)
+
+    def _submit_with_round_controller(self) -> str:
+        with self._state_lock:
+            if not self._accepting:
+                raise SubmissionClosedError("submission service is closed")
+        with self._round_lock:
+            with self._state_lock:
+                if not self._accepting:
+                    raise SubmissionClosedError("submission service is closed")
+                plan = self._require_plan()
+                work = self._require_work_container()
+            dedup_feedback = self._round_controller.before_submit(work, plan)
+            if dedup_feedback is not None:
+                return dedup_feedback
+            report, remaining = self._round_locked()
+            verifier_output = _verifier_output(
+                plan, self._require_session().run_id, report.round_id
+            )
+            summary = self._round_controller.after_submit(
+                work, plan, report, verifier_output
+            )
+            return _render_feedback(report, remaining_budget=remaining) + summary
 
     def judge_final(self) -> SubmissionReport | None:
         """Judge the WORKDIR as the Agent's time left it: a final-judge
@@ -200,73 +228,76 @@ class SubmissionService:
             if not self._accepting:
                 raise SubmissionClosedError("submission service is closed")
         with self._round_lock:
-            with self._state_lock:
-                if not self._accepting:
-                    raise SubmissionClosedError("submission service is closed")
-                session = self._require_session()
-                previous_session = session
-                now = self._clock.now()
-                if (
-                    self._max_submissions is not None
-                    and session.rounds_allocated >= self._max_submissions
-                ):
-                    if self._final_judge:
-                        raise FinalRoundUsedError(FINAL_ROUND_USED)
-                    raise SubmissionClosedError("submission budget is exhausted")
-                if session.last_allocated_at is not None and not self._final_judge:
-                    elapsed = (now - session.last_allocated_at).total_seconds()
-                    if elapsed < self._cooldown_seconds:
-                        remaining = self._cooldown_seconds - elapsed
-                        raise SubmissionClosedError(
-                            f"submission cooldown has {remaining:.3f} seconds remaining"
-                        )
-                round_number = session.rounds_allocated + 1
-                round_id = f"agent-{round_number}"
-                self._session = session.model_copy(
-                    update={
-                        "rounds_allocated": round_number,
-                        "last_allocated_at": now,
-                    }
-                )
-                plan = self._require_plan()
-                work = self._require_work_container()
-                remaining_budget = self._remaining_budget(round_number)
+            return self._round_locked()
 
-            try:
-                report = self._evaluator.evaluate(
-                    EvaluationRequest(
-                        run_plan=plan,
-                        work_container=work,
-                        round_id=round_id,
-                        verifier_logs=_verifier_logs(plan, session.run_id, round_id),
-                        verifier_output=_verifier_output(
-                            plan, session.run_id, round_id
-                        ),
-                        final=self._final_judge,
-                    )
-                )
-            except RetryableSubmissionError:
-                with self._state_lock:
-                    self._session = previous_session
-                raise
-            except BaseException:
-                if bool(getattr(self._evaluator, "recovery_required", False)) or bool(
-                    getattr(self._evaluator, "submission_closed", False)
-                ):
-                    with self._state_lock:
-                        self._accepting = False
-                raise
-            if report.round_id != round_id:
-                report = report.model_copy(update={"round_id": round_id})
-            self._reports.append(report)
+    def _round_locked(self) -> tuple[SubmissionReport, int | None]:
+        with self._state_lock:
+            if not self._accepting:
+                raise SubmissionClosedError("submission service is closed")
+            session = self._require_session()
+            previous_session = session
+            now = self._clock.now()
             if (
-                report.error is not None
-                and "recovery_required" in report.error
-                and report.status.value == "infrastructure_error"
+                self._max_submissions is not None
+                and session.rounds_allocated >= self._max_submissions
+            ):
+                if self._final_judge:
+                    raise FinalRoundUsedError(FINAL_ROUND_USED)
+                raise SubmissionClosedError("submission budget is exhausted")
+            if session.last_allocated_at is not None and not self._final_judge:
+                elapsed = (now - session.last_allocated_at).total_seconds()
+                if elapsed < self._cooldown_seconds:
+                    remaining = self._cooldown_seconds - elapsed
+                    raise SubmissionClosedError(
+                        f"submission cooldown has {remaining:.3f} seconds remaining"
+                    )
+            round_number = session.rounds_allocated + 1
+            round_id = f"agent-{round_number}"
+            self._session = session.model_copy(
+                update={
+                    "rounds_allocated": round_number,
+                    "last_allocated_at": now,
+                }
+            )
+            plan = self._require_plan()
+            work = self._require_work_container()
+            remaining_budget = self._remaining_budget(round_number)
+
+        try:
+            report = self._evaluator.evaluate(
+                EvaluationRequest(
+                    run_plan=plan,
+                    work_container=work,
+                    round_id=round_id,
+                    verifier_logs=_verifier_logs(plan, session.run_id, round_id),
+                    verifier_output=_verifier_output(
+                        plan, session.run_id, round_id
+                    ),
+                    final=self._final_judge,
+                )
+            )
+        except RetryableSubmissionError:
+            with self._state_lock:
+                self._session = previous_session
+            raise
+        except BaseException:
+            if bool(getattr(self._evaluator, "recovery_required", False)) or bool(
+                getattr(self._evaluator, "submission_closed", False)
             ):
                 with self._state_lock:
                     self._accepting = False
-            return report, remaining_budget
+            raise
+        if report.round_id != round_id:
+            report = report.model_copy(update={"round_id": round_id})
+        self._reports.append(report)
+        if (
+            report.error is not None
+            and "recovery_required" in report.error
+            and report.status.value == "infrastructure_error"
+        ):
+            with self._state_lock:
+                self._accepting = False
+        return report, remaining_budget
 
     def history(self, token: str) -> str:
         """Return only the registered run's completed submission feedback."""
@@ -309,6 +340,8 @@ class SubmissionService:
                 "submission round did not drain before shutdown timeout"
             )
         self._round_lock.release()
+        if self._round_controller is not None:
+            self._round_controller.cleanup_checkpoint()
 
     def _authenticate(self, token: str) -> None:
         candidate_hash = _token_hash(token)
